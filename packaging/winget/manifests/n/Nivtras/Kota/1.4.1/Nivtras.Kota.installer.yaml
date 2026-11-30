@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
 PackageIdentifier: Nivtras.Kota
-PackageVersion: 1.4.0
+PackageVersion: 1.4.1
 InstallerType: portable
 Commands:
   - kota
@@ -10,7 +10,7 @@ UpgradeBehavior: install
 ReleaseDate: 2026-11-30
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Nivtras/Kota/releases/download/v1.4.0/Kota.exe
-    InstallerSha256: 746B5338CDBABDB219D890C61D7EA65F8090974E4130F815D35BA38F9AE3CFE9
+    InstallerUrl: https://github.com/Nivtras/Kota/releases/download/v1.4.1/Kota.exe
+    InstallerSha256: 77083D0333249FA1339CE45C6AAC3236B110E53179EA431DFE53E79E4EA66FF3
 ManifestType: installer
 ManifestVersion: 1.10.0
