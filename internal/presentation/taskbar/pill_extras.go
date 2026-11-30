@@ -8,6 +8,7 @@ import (
 	"kota/internal/i18n"
 	"kota/internal/infrastructure/win32"
 	"strings"
+	"sync/atomic"
 	"unsafe"
 )
 
@@ -109,6 +110,12 @@ func (p *pill) updateTooltip(rows []pillRow) {
 	pSendMessageW.Call(p.tip.hwnd, ttmUpdateTipTextW, 0, uintptr(unsafe.Pointer(&ti)))
 }
 
+// menuShortcut is the panel shortcut shown next to "Open panel" ("" = none).
+var menuShortcut atomic.Value
+
+// SetMenuShortcut sets the shortcut the menu shows ("" when it is off).
+func SetMenuShortcut(s string) { menuShortcut.Store(s) }
+
 // showPillMenu shows the right-click menu at the cursor and returns the
 // chosen command (0 = none). host must be a top-level window of ours.
 func showPillMenu(host uintptr) int {
@@ -120,7 +127,11 @@ func showPillMenu(host uintptr) int {
 	add := func(id int, s string) {
 		pAppendMenuW.Call(m, mfString, uintptr(id), uintptr(unsafe.Pointer(win32.UTF16Ptr(s))))
 	}
-	add(MenuOpen, i18n.T("Open panel"))
+	open := i18n.T("Open panel")
+	if s, _ := menuShortcut.Load().(string); s != "" {
+		open += "	" + s // right-aligned, like a menu accelerator
+	}
+	add(MenuOpen, open)
 	add(MenuRefresh, i18n.T("Refresh now"))
 	add(MenuSettings, i18n.T("Settings…"))
 	pAppendMenuW.Call(m, mfSeparator, 0, 0)

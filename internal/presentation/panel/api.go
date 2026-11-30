@@ -82,9 +82,11 @@ func (a *API) startup(ctx context.Context) {
 	a.pill = taskbar.Start(o)
 	a.toaster.OnClick = func() { a.panel.show(a.pill.ScreenRect()) } // click on a notification
 	a.hotkey = hotkey.Start(func() { a.panel.toggle(a.pill.ScreenRect()) })
-	if err := a.hotkey.Set(p.Hotkey); err != nil {
+	err := a.hotkey.Set(p.Hotkey)
+	if err != nil {
 		storage.Log("shortcut %q: %v", p.Hotkey, err)
 	}
+	taskbar.SetMenuShortcut(activeShortcut(p.Hotkey, err))
 
 	a.svc.Usage.OnUsage(func(items []domain.Usage) {
 		a.updatePill()
@@ -263,12 +265,24 @@ func (a *API) OpenKeyPage(id string) {
 // SetHotkey changes the panel shortcut ("Win+Shift+K", "off", "" = default)
 // and returns "" or why it couldn't be registered (the old one is then off).
 func (a *API) SetHotkey(spec string) string {
-	if err := a.hotkey.Set(spec); err != nil {
-		a.svc.Settings.SetHotkey(spec) // keep the choice; the settings show the error
+	err := a.hotkey.Set(spec)
+	a.svc.Settings.SetHotkey(spec) // kept even on error; the settings show it
+	taskbar.SetMenuShortcut(activeShortcut(spec, err))
+	if err != nil {
 		return err.Error()
 	}
-	a.svc.Settings.SetHotkey(spec)
 	return ""
+}
+
+// activeShortcut is the shortcut that works after Set(spec) returned err.
+func activeShortcut(spec string, err error) string {
+	switch {
+	case err != nil || strings.EqualFold(spec, hotkey.Off):
+		return ""
+	case spec == "":
+		return hotkey.Default
+	}
+	return spec
 }
 
 // DefaultHotkey is the shortcut used when none is chosen.

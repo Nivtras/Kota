@@ -73,6 +73,7 @@
   "Start with Windows": "Windows ile başlat",
   "Open the panel with": "Paneli açma kısayolu",
   "Off": "Kapalı",
+  "Press %s anywhere to open or close this panel.": "Bu paneli açıp kapatmak için istediğin yerde %s tuşlarına bas.",
   "this shortcut is already used by another app": "bu kısayolu başka bir uygulama kullanıyor",
   "Language": "Dil",
   "Automatic (Windows)": "Otomatik (Windows)",

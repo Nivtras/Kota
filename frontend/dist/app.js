@@ -172,11 +172,17 @@ function fillHotkey() {
   const cur = settings.hotkey || HOTKEYS[0];
   $('hotkey').innerHTML = HOTKEYS.map(h =>
     `<option value="${h}"${h === cur ? ' selected' : ''}>${esc(h === 'off' ? t('Off') : h)}</option>`).join('');
+  hotkeyHint(cur);
+}
+// Reminder of what the shortcut does, so it isn't forgotten.
+function hotkeyHint(cur) {
+  $('hotkeyHint').textContent = cur === 'off' ? '' : t('Press %s anywhere to open or close this panel.', cur);
 }
 $('hotkey').addEventListener('change', async (e) => {
   settings.hotkey = e.target.value;
   const err = await api().SetHotkey(settings.hotkey);
   $('hotkeyErr').textContent = err ? t(err) : '';
+  hotkeyHint(err ? 'off' : settings.hotkey);
 });
 
 // Language: "" follows Windows.
