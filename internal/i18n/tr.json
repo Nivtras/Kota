@@ -223,5 +223,9 @@
   "Prompt credits": "İstem kredisi",
   "Flow actions": "Akış eylemleri",
   "Monthly credits": "Aylık kredi",
-  "IDE": "IDE"
+  "IDE": "IDE",
+  "Not found on this computer": "Bu bilgisayarda bulunamadı",
+  "Needs an API key": "API anahtarı gerekli",
+  "Add its key under API keys to show it.": "Göstermek için anahtarını API anahtarları bölümüne ekleyin.",
+  "Kota shows it once the app is installed and signed in on this computer.": "Uygulama bu bilgisayarda kurulup giriş yapıldığında Kota onu gösterir."
 }

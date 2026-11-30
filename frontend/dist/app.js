@@ -133,7 +133,7 @@ function renderSettings() {
       <input type="checkbox" data-id="${esc(u.id)}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
       ${logoHTML(u)}<span>${esc(u.name)}</span>
     </label>`;
-  }).join('') || `<div class="s-hint">${esc(t('No providers found.'))}</div>`;
+  }).join('') + missingHTML() || `<div class="s-hint">${esc(t('No providers found.'))}</div>`;
   for (const b of $('displaySeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === settings.display);
   const s = $('widthSlider');
   if (settings.minWidth) { s.min = settings.minWidth; s.max = settings.maxWidth; }
@@ -340,7 +340,23 @@ function showSettings(on) {
   $('settings').hidden = !on;
   $('list').hidden = on;
   $('settingsBtn').classList.toggle('active', on);
-  if (on) { renderSettings(); loadCredentials(); }
+  if (on) { renderSettings(); loadCredentials(); loadCatalog(); }
+}
+
+// Supported providers with no data here: dimmed, with what they need.
+let catalog = [];
+async function loadCatalog() {
+  try { catalog = (await api().GetProviders()) || []; } catch { catalog = []; }
+  if (!$('settings').hidden) renderSettings();
+}
+function missingHTML() {
+  const have = new Set(lastData.map(u => u.id));
+  return catalog.filter(p => !have.has(p.id)).map(p => `
+    <div class="choice missing" title="${esc(t(p.needsKey ? 'Add its key under API keys to show it.' : 'Kota shows it once the app is installed and signed in on this computer.'))}">
+      <input type="checkbox" disabled>
+      ${logoHTML(p)}<span>${esc(p.name)}</span>
+      <span class="missing-note">${esc(t(p.needsKey ? 'Needs an API key' : 'Not found on this computer'))}</span>
+    </div>`).join('');
 }
 
 /* ---------- API keys ---------- */

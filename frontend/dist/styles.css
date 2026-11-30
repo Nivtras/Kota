@@ -65,6 +65,9 @@ main[hidden] { display: none; }
 }
 .choice:hover { background: var(--hover); }
 .choice.disabled { opacity: .45; cursor: not-allowed; }
+.choice.missing { opacity: .45; cursor: default; }
+.choice.missing:hover { background: none; }
+.missing-note { margin-left: auto; font-size: 11px; color: var(--muted); }
 .choice input { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; }
 .choice .logo { width: 18px; height: 18px; }
 .seg { display: inline-flex; background: var(--pill); border-radius: 8px; padding: 2px; margin-top: 6px; }

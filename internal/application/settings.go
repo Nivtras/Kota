@@ -28,6 +28,15 @@ type Settings struct {
 	NotifyPer map[string]domain.ProviderNotify `json:"notifyPer"`
 }
 
+// ProviderInfo is one provider Kota supports, for the settings list:
+// Present ones have data, the others are shown dimmed.
+type ProviderInfo struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Present  bool   `json:"present"`
+	NeedsKey bool   `json:"needsKey"` // set up by entering a key (Settings → API keys)
+}
+
 // SettingsService owns the preferences and the "tool in use" (follow mode).
 type SettingsService struct {
 	mu        sync.Mutex

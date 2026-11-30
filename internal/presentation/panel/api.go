@@ -39,6 +39,7 @@ type Services struct {
 	History       *application.HistoryService
 	Updates       *application.UpdateService
 	Credentials   *application.CredentialService
+	Catalog       func() []application.ProviderInfo // every supported provider
 }
 
 // API connects the services to the taskbar pills and the panel. Its
@@ -271,6 +272,14 @@ func (a *API) SetAllMonitors(on bool) {
 	if a.pill != nil {
 		a.pill.SetMulti(on)
 	}
+}
+
+// GetProviders lists every supported provider and whether it is set up here.
+func (a *API) GetProviders() []application.ProviderInfo {
+	if a.svc.Catalog == nil {
+		return nil
+	}
+	return a.svc.Catalog()
 }
 
 // GetCredentials lists the providers that need a key, and whether one is set.

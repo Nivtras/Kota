@@ -100,7 +100,21 @@ func newServices(notifier application.Notifier) panel.Services {
 		History:       hist,
 		Updates:       application.NewUpdateService(github.NewReleases(), settings, system.Updater{}),
 		Credentials:   application.NewCredentialService(storage.Secrets{}, keyProviders),
+		Catalog:       catalog,
 	}
+}
+
+// catalog is every supported provider and whether it is set up on this machine.
+func catalog() []application.ProviderInfo {
+	keyed := map[string]bool{}
+	for _, k := range keyProviders {
+		keyed[k.ID] = true
+	}
+	var out []application.ProviderInfo
+	for _, p := range providers.Supported() {
+		out = append(out, application.ProviderInfo{ID: p.ID(), Name: p.Name(), Present: providers.Present(p), NeedsKey: keyed[p.ID()]})
+	}
+	return out
 }
 
 // keyProviders are the providers that work with a key the user enters.

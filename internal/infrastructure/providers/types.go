@@ -26,14 +26,24 @@ func newUsage(p Provider) domain.Usage {
 // is not set up on this machine.
 type installer interface{ Installed() bool }
 
+// Supported is every provider Kota knows, in display order.
+func Supported() []Provider {
+	return []Provider{&Claude{}, &Codex{}, &Antigravity{}, &Gemini{}, &OpenRouter{}, &Copilot{}, &Cursor{}, &Windsurf{}, &JetBrains{}}
+}
+
+// Present reports whether p is set up on this machine.
+func Present(p Provider) bool {
+	i, ok := p.(installer)
+	return !ok || i.Installed()
+}
+
 // All returns the providers present on this machine, in display order.
 func All() []Provider {
 	var out []Provider
-	for _, p := range []Provider{&Claude{}, &Codex{}, &Antigravity{}, &Gemini{}, &OpenRouter{}, &Copilot{}, &Cursor{}, &Windsurf{}, &JetBrains{}} {
-		if i, ok := p.(installer); ok && !i.Installed() {
-			continue
+	for _, p := range Supported() {
+		if Present(p) {
+			out = append(out, p)
 		}
-		out = append(out, p)
 	}
 	return out
 }
