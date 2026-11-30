@@ -15,6 +15,7 @@ package system
 //                          copy to exit, replaces it and starts it again
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"kota/internal/buildinfo"
@@ -125,6 +126,9 @@ func HandleInstall() bool {
 		return true
 	}
 	removeUpdateLeftovers()
+	if FromWinget() {
+		return false // winget installed it and keeps it up to date
+	}
 	if err != nil || samePath(self, installedExe()) {
 		return false
 	}
@@ -190,11 +194,24 @@ func install(self string) error {
 	return nil
 }
 
+// FromWinget: this copy was installed by winget (a portable package lives
+// under %LOCALAPPDATA%\Microsoft\WinGet), so winget does the upgrades.
+func FromWinget() bool {
+	self, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	return strings.Contains(strings.ToLower(longPath(self)), `\microsoft\winget\`)
+}
+
 // Updater is "Update now": it starts the downloaded exe, which replaces this
 // copy once it has exited (application.Updater).
 type Updater struct{}
 
 func (Updater) Apply(exe string) error {
+	if FromWinget() {
+		return errors.New("installed with winget: run winget upgrade Nivtras.Kota")
+	}
 	self, err := os.Executable()
 	if err != nil {
 		return err

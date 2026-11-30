@@ -64,6 +64,7 @@
   "Updating…": "Güncelleniyor…",
   "Update failed: %s": "Güncelleme başarısız: %s",
   "the download doesn't match the release's checksum": "indirilen dosya sürümün sağlama toplamıyla uyuşmuyor",
+  "installed with winget: run winget upgrade Nivtras.Kota": "winget ile kuruldu: winget upgrade Nivtras.Kota çalıştır",
   "no update to install": "kurulacak güncelleme yok",
   "Kota %s is available — view release": "Kota %s çıktı — sürümü gör",
 

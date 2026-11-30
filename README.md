@@ -64,7 +64,9 @@ Providers that aren't installed are simply hidden.
 - API keys you enter are stored in `%APPDATA%\Kota\secrets.dat`, encrypted with Windows DPAPI for your
   user account; they never appear in `config.json` or in logs.
 - Once a day Kota asks GitHub (`api.github.com`) whether a newer release exists, and shows a link
-  if so. Nothing is downloaded automatically; you can turn the check off in settings.
+  if so. Nothing is downloaded automatically: **Update now** downloads the release's `Kota.exe`
+  from GitHub, checks its SHA-256 against the release and restarts on it. You can turn the check
+  off in settings.
 - Kota never writes to Codex's, Gemini CLI's or Cursor's credentials. For Claude, an expired access token is refreshed the
   same way Claude Code does it and written back with every other field preserved.
 - Settings, caches and the 7-day history live in `%APPDATA%\Kota`. If something goes wrong,

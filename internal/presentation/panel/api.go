@@ -94,7 +94,7 @@ func (a *API) startup(ctx context.Context) {
 	})
 	a.svc.Usage.OnTick(a.updatePill)
 	a.svc.Settings.OnChange(a.updatePill)
-	a.svc.Updates.OnChange(func(r *domain.Release) { runtime.EventsEmit(ctx, eventUpdate, r) })
+	a.svc.Updates.OnChange(func(r *domain.Release) { runtime.EventsEmit(ctx, eventUpdate, forPanel(r)) })
 	go application.Supervise("refresh loop", a.svc.Usage.Run)
 	go application.Supervise("update check", a.svc.Updates.Run)
 	go application.Supervise("active tool", func() {
@@ -142,8 +142,18 @@ func (a *API) GetHistory() []domain.ProviderHistory {
 	return a.svc.History.Charts(a.svc.Usage.Snapshot())
 }
 
-// GetUpdate returns a newer release, or nil.
-func (a *API) GetUpdate() *domain.Release { return a.svc.Updates.Current() }
+// GetUpdate returns a newer release, or nil. A winget install is upgraded
+// by winget, so it gets the release link only.
+func (a *API) GetUpdate() *domain.Release { return forPanel(a.svc.Updates.Current()) }
+
+func forPanel(r *domain.Release) *domain.Release {
+	if r == nil || !system.FromWinget() {
+		return r
+	}
+	c := *r
+	c.Installable = false
+	return &c
+}
 
 // OpenUpdate opens the newer release's page in the browser.
 func (a *API) OpenUpdate() {
