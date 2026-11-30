@@ -47,9 +47,17 @@ type Notifier interface {
 	Notify(title, body string)
 }
 
-// ReleaseSource tells whether a newer release exists (nil if not).
+// ReleaseSource tells whether a newer release exists (nil if not) and
+// downloads its exe (checked against the release's checksum).
 type ReleaseSource interface {
 	Newer(ctx context.Context) (*domain.Release, error)
+	Download(ctx context.Context, r *domain.Release) (string, error)
+}
+
+// Updater hands a downloaded exe over: it replaces this copy of Kota and
+// starts it once this process has exited.
+type Updater interface {
+	Apply(exe string) error
 }
 
 // Autostart is the "Start with Windows" switch.

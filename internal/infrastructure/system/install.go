@@ -10,6 +10,9 @@ package system
 //   Kota.exe               asks once whether to install (or update)
 //   Kota.exe --uninstall   used by Settings → Apps
 //   Kota.exe --portable    never asks; runs from where it is
+//   Kota-update.exe --update-target=<exe> --wait-pid=<pid>
+//                          "Update now" in the panel: waits for the running
+//                          copy to exit, replaces it and starts it again
 
 import (
 	"fmt"
@@ -101,6 +104,7 @@ func longPath(p string) string {
 // process should exit (it installed and relaunched, or uninstalled).
 func HandleInstall() bool {
 	args := os.Args[1:]
+	target := ""
 	for _, a := range args {
 		if a == "--uninstall" {
 			uninstall()
@@ -111,8 +115,16 @@ func HandleInstall() bool {
 				waitForExit(uint32(pid), 15*time.Second)
 			}
 		}
+		if v, ok := strings.CutPrefix(a, "--update-target="); ok {
+			target = v
+		}
 	}
 	self, err := os.Executable()
+	if target != "" && err == nil {
+		applyUpdate(self, target)
+		return true
+	}
+	removeUpdateLeftovers()
 	if err != nil || samePath(self, installedExe()) {
 		return false
 	}
@@ -176,6 +188,57 @@ func install(self string) error {
 	}
 	storage.Log("installed %s to %s", buildinfo.Version, dir)
 	return nil
+}
+
+// Updater is "Update now": it starts the downloaded exe, which replaces this
+// copy once it has exited (application.Updater).
+type Updater struct{}
+
+func (Updater) Apply(exe string) error {
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(exe, "--update-target="+self, fmt.Sprintf("--wait-pid=%d", os.Getpid()))
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	storage.Log("update: handing over to %s", exe)
+	return nil
+}
+
+// applyUpdate runs in the downloaded exe: copy it over target, refresh the
+// uninstall entry when target is the installed copy, and start target.
+func applyUpdate(self, target string) {
+	if !strings.EqualFold(filepath.Base(target), exeFileName) {
+		return // only ever replace a Kota.exe
+	}
+	installed := samePath(target, installedExe())
+	if err := copyFile(self, target); err != nil {
+		storage.Log("update: %v", err)
+		messageBox(i18n.T("Update failed: %s", err.Error()), mbIconWarn)
+	} else {
+		storage.Log("updated %s to %s", target, buildinfo.Version)
+		if installed {
+			_ = writeUninstallEntry(installDir())
+		}
+	}
+	var args []string
+	if !installed {
+		args = append(args, "--portable")
+	}
+	if err := exec.Command(target, args...).Start(); err != nil {
+		storage.Log("update: restart: %v", err)
+	}
+}
+
+// removeUpdateLeftovers deletes downloaded updates from earlier runs (the
+// update exe can't delete itself while it runs).
+func removeUpdateLeftovers() {
+	files, _ := filepath.Glob(filepath.Join(os.TempDir(), "Kota", "Kota-update-*.exe"))
+	for _, f := range files {
+		_ = os.Remove(f)
+	}
 }
 
 func copyFile(src, dst string) error {

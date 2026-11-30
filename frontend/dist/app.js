@@ -208,15 +208,32 @@ $('updateCheck').addEventListener('change', (e) => {
   settings.update = e.target.checked;
   api().SetUpdateCheck(settings.update);
 });
-// A newer release: one line under the header, opens its GitHub page.
+// A newer release: one line under the header. The text opens its GitHub
+// page; "Update now" downloads it, checks it and restarts Kota on it.
 let pendingUpdate = null;
 function showUpdate(u) {
   pendingUpdate = u;
-  const b = $('update');
-  b.hidden = !u;
-  if (u) b.textContent = t('Kota %s is available — view release', u.version);
+  $('update').hidden = !u;
+  if (!u) return;
+  $('updateLink').textContent = t('Kota %s is available — view release', u.version);
+  const now = $('updateNow');
+  now.hidden = !u.installable;
+  now.disabled = false;
+  now.textContent = t('Update now');
 }
-$('update').onclick = () => api().OpenUpdate();
+$('updateLink').onclick = () => api().OpenUpdate();
+$('updateNow').onclick = async () => {
+  const now = $('updateNow');
+  now.disabled = true;
+  now.textContent = t('Updating…');
+  $('updateErr').textContent = '';
+  const err = await api().InstallUpdate(); // on success Kota quits and restarts
+  if (err) {
+    $('updateErr').textContent = t('Update failed: %s', t(err));
+    now.disabled = false;
+    now.textContent = t('Update now');
+  }
+};
 $('multi').addEventListener('change', (e) => {
   settings.multi = e.target.checked;
   api().SetAllMonitors(settings.multi);

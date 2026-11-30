@@ -98,7 +98,7 @@ func newServices(notifier application.Notifier) panel.Services {
 		Usage:         usage,
 		Notifications: notes,
 		History:       hist,
-		Updates:       application.NewUpdateService(github.NewReleases(), settings),
+		Updates:       application.NewUpdateService(github.NewReleases(), settings, system.Updater{}),
 		Credentials:   application.NewCredentialService(storage.Secrets{}, keyProviders),
 	}
 }

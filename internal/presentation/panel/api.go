@@ -153,6 +153,19 @@ func (a *API) OpenUpdate() {
 	}
 }
 
+// InstallUpdate downloads the newer release, hands it over and quits so it
+// can replace this copy. It returns "" or why it didn't work.
+func (a *API) InstallUpdate() string {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	if err := a.svc.Updates.Install(ctx); err != nil {
+		storage.Log("update: %v", err)
+		return err.Error()
+	}
+	runtime.Quit(a.ctx)
+	return ""
+}
+
 // SetUpdateCheck turns the daily release check on or off.
 func (a *API) SetUpdateCheck(on bool) {
 	a.svc.Settings.SetUpdateCheck(on)

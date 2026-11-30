@@ -203,11 +203,23 @@ main::-webkit-scrollbar-thumb { background: var(--track); border-radius: 3px; }
 .hist-tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .hist-tip b { font-variant-numeric: tabular-nums; margin-left: 6px; }
 .update {
-  display: block; width: 100%; border: 0; border-bottom: 1px solid var(--line); cursor: pointer;
-  background: var(--hover); color: var(--accent); font: inherit; font-size: 12px; padding: 7px 14px; text-align: left;
+  display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line);
+  background: var(--hover); padding: 4px 8px 4px 14px;
 }
-.update:hover { background: var(--strong); }
-.update[hidden] { display: none; }
+.update[hidden], .update-now[hidden] { display: none; }
+.update-link {
+  flex: 1; min-width: 0; border: 0; background: none; cursor: pointer; text-align: left; padding: 3px 0;
+  color: var(--accent); font: inherit; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.update-link:hover { text-decoration: underline; }
+.update-now {
+  flex: none; border: 1px solid var(--accent); border-radius: 6px; background: none; cursor: pointer;
+  color: var(--accent); font: inherit; font-size: 11px; padding: 3px 9px;
+}
+.update-now:hover { background: var(--strong); }
+.update-now:disabled { opacity: .6; cursor: default; }
+.update-err:empty { display: none; }
+.update-err { padding: 4px 14px; border-bottom: 1px solid var(--line); }
 .note { color: var(--muted); font-size: 11px; margin-top: 4px; }
 .err { color: var(--bad); font-size: 11px; margin-top: 2px; }
 .empty { color: var(--muted); text-align: center; padding: 28px 0; }

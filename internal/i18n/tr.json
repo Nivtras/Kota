@@ -60,6 +60,11 @@
   "Tokens per day": "Günlük token",
   "Spend per day": "Günlük harcama",
   "Max %s": "En çok %s",
+  "Update now": "Şimdi güncelle",
+  "Updating…": "Güncelleniyor…",
+  "Update failed: %s": "Güncelleme başarısız: %s",
+  "the download doesn't match the release's checksum": "indirilen dosya sürümün sağlama toplamıyla uyuşmuyor",
+  "no update to install": "kurulacak güncelleme yok",
   "Kota %s is available — view release": "Kota %s çıktı — sürümü gör",
 
   "Taskbar": "Görev çubuğu",

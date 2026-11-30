@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -17,14 +18,32 @@ const (
 type UpdateService struct {
 	src      ReleaseSource
 	settings *SettingsService
+	updater  Updater
 
 	mu       sync.Mutex
 	current  *domain.Release
 	onChange func(*domain.Release)
 }
 
-func NewUpdateService(src ReleaseSource, settings *SettingsService) *UpdateService {
-	return &UpdateService{src: src, settings: settings}
+func NewUpdateService(src ReleaseSource, settings *SettingsService, updater Updater) *UpdateService {
+	return &UpdateService{src: src, settings: settings, updater: updater}
+}
+
+// ErrNoUpdate: there is no release that can be installed from Kota.
+var ErrNoUpdate = errors.New("no update to install")
+
+// Install downloads the newer release and hands it to the updater. On
+// success the caller quits so the new copy can take this one's place.
+func (s *UpdateService) Install(ctx context.Context) error {
+	r := s.Current()
+	if r == nil || !r.Installable || s.updater == nil {
+		return ErrNoUpdate
+	}
+	exe, err := s.src.Download(ctx, r)
+	if err != nil {
+		return err
+	}
+	return s.updater.Apply(exe)
 }
 
 // OnChange registers f for a newer release appearing (or being cleared).

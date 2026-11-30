@@ -30,5 +30,10 @@ func NewerVersion(tag, cur string) bool {
 // Release is a published version newer than the running one.
 type Release struct {
 	Version string `json:"version"`
-	URL     string `json:"url"`
+	URL     string `json:"url"` // release page
+	// Installable: Kota.exe can be downloaded from the release and checked
+	// against SHA256, so the panel offers "Update now".
+	Installable bool   `json:"installable"`
+	ExeURL      string `json:"-"`
+	SHA256      string `json:"-"`
 }
