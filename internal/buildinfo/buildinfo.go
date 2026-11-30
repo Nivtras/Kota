@@ -3,6 +3,6 @@ package buildinfo
 
 const (
 	Name    = "Kota"
-	Version = "1.4.1"
+	Version = "1.5.0"
 	Repo    = "Nivtras/Kota" // GitHub owner/name releases are published to
 )
