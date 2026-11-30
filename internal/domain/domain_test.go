@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -138,6 +139,61 @@ func TestNotificationLevels(t *testing.T) {
 		if w, cr := NormLevels(c.w, c.c); w != c.ww || cr != c.wc {
 			t.Errorf("NormLevels(%d,%d) = %d,%d want %d,%d", c.w, c.c, w, cr, c.ww, c.wc)
 		}
+	}
+}
+
+func TestNotificationPerProvider(t *testing.T) {
+	bar := func(used float64) []Bar {
+		return []Bar{{Label: "L", UsedPct: used, ResetsAt: t0.Add(time.Hour).Format(time.RFC3339)}}
+	}
+	data := func(a, b float64) []Usage {
+		return []Usage{
+			{ID: "a", Name: "A", Groups: []Group{{Bars: bar(a)}}},
+			{ID: "b", Name: "B", Groups: []Group{{Bars: bar(b)}}},
+		}
+	}
+	p := NewNotificationPolicy(0, 0).WithOverrides(map[string]ProviderNotify{
+		"a": {Warn: 60},  // own warning, general critical
+		"b": {Off: true}, // muted
+	})
+	if lv, on := p.For("a"); lv != (Levels{60, 95}) || !on {
+		t.Fatalf("For(a) = %v %v", lv, on)
+	}
+	if lv, on := p.For("x"); lv != (Levels{80, 95}) || !on {
+		t.Fatalf("For(x) = %v %v", lv, on)
+	}
+	st := NewAlertState()
+	a, _ := p.Check(st, data(65, 99), t0)
+	if len(a) != 1 || a[0].Provider != "A" || a[0].Kind != AlertWarn {
+		t.Fatalf("65%% / muted 99%%: %+v", a)
+	}
+	// muted: still tracked, so unmuting later doesn't announce an old refill
+	if st.Prev["b||L"] != 99 {
+		t.Fatalf("muted provider not tracked: %v", st.Prev)
+	}
+	if a, _ := p.Check(st, data(65, 5), t0.Add(time.Minute)); len(a) != 0 {
+		t.Fatalf("muted refill: %+v", a)
+	}
+	if (ProviderNotify{}).IsDefault() != true || (ProviderNotify{Warn: 70}).IsDefault() {
+		t.Fatal("IsDefault")
+	}
+}
+
+func TestHistoryCSV(t *testing.T) {
+	h := History{
+		"claude||5-hour limit": {{T: t0.Unix(), U: 12.25}, {T: t0.Add(time.Hour).Unix(), U: 40}},
+		"x|Pro|Weekly":         {{T: t0.Unix(), U: 3}},
+	}
+	var b strings.Builder
+	head := [5]string{"Time", "Provider", "Group", "Limit", "Used %"}
+	err := h.CSV(&b, head, map[string]string{"claude": "Claude"}, CSVFormat{Sep: ';', Decimal: ","}, time.UTC)
+	ts := func(d time.Duration) string { return t0.Add(d).UTC().Format("2006-01-02 15:04") }
+	want := "Time;Provider;Group;Limit;Used %\r\n" +
+		ts(0) + ";Claude;;5-hour limit;12,2\r\n" +
+		ts(time.Hour) + ";Claude;;5-hour limit;40,0\r\n" +
+		ts(0) + ";x;Pro;Weekly;3,0\r\n"
+	if err != nil || b.String() != want {
+		t.Fatalf("CSV (%v):\n%q\nwant\n%q", err, b.String(), want)
 	}
 }
 

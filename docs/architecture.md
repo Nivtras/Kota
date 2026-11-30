@@ -24,10 +24,11 @@ internal/
     usage.go                  Usage, Group, Bar, Stat, TokenWindow; expired windows count as 0 %
     selection.go              which limit the pill shows, taskbar providers, tool-in-use first, usage level
     pace.go                   elapsed share of a window, "at this pace … runs out in"
-    notification.go           NotificationPolicy: thresholds, once per window, "available again"
+    notification.go           NotificationPolicy: thresholds (general + per provider), once per window, "available again"
     history.go                sampling rule (10 min / ≥ 1 point), 7-day series, charted limits
+    history_csv.go            CSV export of the history (separator / decimal sign passed in)
     schedule.go               adaptive refresh delay
-    preferences.go            stored preferences + validation (width, display, max 2 providers)
+    preferences.go            stored preferences + validation (width, display, pill style, max 2 providers)
     version.go                release version comparison, Release
   application/                use cases; the outside world only through ports.go
     ports.go                  UsageSource, PreferencesRepo, HistoryRepo, AlertRepo, Notifier,
@@ -35,19 +36,20 @@ internal/
     settings.go               SettingsService (+ the Settings view the panel shows)
     usage.go                  UsageService: parallel fetch, single-flight, adaptive refresh loop
     notifications.go          NotificationService: applies the policy, holds alerts during fullscreen
-    history.go                HistoryService
+    history.go                HistoryService (+ CSV export)
     updates.go                UpdateService: daily release check
     taskbar.go                PillRows: what the pill draws for the current data
   infrastructure/
-    providers/                Claude, Codex, Antigravity, Gemini CLI, OpenRouter, Copilot, Cursor
+    providers/                Claude, Codex, Antigravity, Gemini CLI, OpenRouter, Copilot, Cursor, Windsurf, JetBrains AI
                               (+ token parsing, per-day tally, caches)
     storage/                  %APPDATA%\Kota: config.json, history.json, notify-state.json, dock.log,
                               secrets.dat (DPAPI), crash.log
     win32/                    Win32 + COM bindings, taskbar discovery
-    system/                   autostart, installer, idle time, active tool, fullscreen, theme
+    system/                   autostart, installer, idle time, active tool, fullscreen, theme,
+                              export (regional CSV format, Downloads, show in Explorer)
     github/                   GitHub Releases client
   presentation/
-    taskbar/                  native pill(s), tooltip, right-click menu, UI Automation, colours
+    taskbar/                  native pill(s) (full / compact), tooltip, right-click menu, UI Automation, colours
     panel/                    Wails window handling + API (what the page calls: window.go.panel.API)
     toast/                    notification balloons from their own message-only window
     hotkey/                   global shortcut (RegisterHotKey on its own thread)

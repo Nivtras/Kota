@@ -11,6 +11,8 @@ const LOGOS = {
   openrouter:  { img: 'logos/openrouter.png',  bg: '#6467f2', ch: 'O' },
   copilot:     { img: 'logos/copilot.png',     bg: '#2b3137', ch: 'C' },
   cursor:      { img: 'logos/cursor.png',      bg: '#1b1b1b', ch: 'C' },
+  windsurf:    { bg: '#0b7a6f', ch: 'W' },
+  jetbrains:   { bg: '#7b3fe4', ch: 'J' },
 };
 function logoOf(u) { return LOGOS[u.id] || { bg: '#555', ch: (u.name || '?')[0] }; }
 function logoHTML(u) {
@@ -136,6 +138,9 @@ function renderSettings() {
   const s = $('widthSlider');
   if (settings.minWidth) { s.min = settings.minWidth; s.max = settings.maxWidth; }
   if (document.activeElement !== s) s.value = settings.width;
+  const compact = settings.pillStyle === 'compact';
+  for (const b of $('styleSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === (compact ? 'compact' : 'full'));
+  s.disabled = compact; // the compact pill has a fixed width
   $('widthVal').textContent = settings.width + ' px';
   $('autostart').checked = !!settings.autostart;
   $('notify').checked = settings.notify !== false;
@@ -157,7 +162,45 @@ function fillLevels() {
   $('warnAt').innerHTML = opts(50, 95, w);
   $('critAt').innerHTML = opts(Math.ceil((w + 1) / 5) * 5, 100, c);
   $('warnAt').disabled = $('critAt').disabled = settings.notify === false;
+  fillPerProvider();
 }
+// Per-provider overrides: on/off and own thresholds ("" = the general one).
+function levelOptions(from, to, v, general) {
+  let h = `<option value="0"${!v ? ' selected' : ''}>${esc(t('Default (%d%%)', general))}</option>`;
+  for (let p = from; p <= to; p += 5) h += `<option value="${p}"${p === v ? ' selected' : ''}>${p}%</option>`;
+  return h;
+}
+function fillPerProvider() {
+  const per = settings.notifyPer || {}, allOff = settings.notify === false;
+  const w = settings.warn || 80, c = settings.critical || 95;
+  $('perProvider').innerHTML = lastData.map(u => {
+    const o = per[u.id] || {}, off = !!o.off || allOff;
+    const ow = o.warn || 0, effW = ow || w;
+    return `<div class="per-row" data-id="${esc(u.id)}">
+      <label class="choice per-on">
+        <input type="checkbox" class="per-check" ${o.off ? '' : 'checked'} ${allOff ? 'disabled' : ''}>
+        ${logoHTML(u)}<span>${esc(u.name)}</span>
+      </label>
+      <select class="per-warn" title="${esc(t('Warn at'))}" ${off ? 'disabled' : ''}>${levelOptions(50, 95, ow, w)}</select>
+      <select class="per-crit" title="${esc(t('Critical at'))}" ${off ? 'disabled' : ''}>${levelOptions(Math.ceil((effW + 1) / 5) * 5, 100, o.critical || 0, Math.max(c, effW + 1))}</select>
+    </div>`;
+  }).join('') || `<div class="s-hint">${esc(t('No providers found.'))}</div>`;
+}
+$('perProvider').addEventListener('change', async (e) => {
+  const row = e.target.closest('.per-row');
+  if (!row) return;
+  const id = row.dataset.id;
+  const o = {
+    off: !row.querySelector('.per-check').checked,
+    warn: +row.querySelector('.per-warn').value,
+    critical: +row.querySelector('.per-crit').value,
+  };
+  const kept = await api().SetProviderNotify(id, o);
+  settings.notifyPer = settings.notifyPer || {};
+  if (!kept.off && !kept.warn && !kept.critical) delete settings.notifyPer[id];
+  else settings.notifyPer[id] = kept;
+  fillPerProvider();
+});
 async function saveLevels() {
   const r = await api().SetNotifyLevels(+$('warnAt').value, +$('critAt').value);
   settings.warn = r[0]; settings.critical = r[1];
@@ -248,6 +291,11 @@ $('notify').addEventListener('change', (e) => {
   fillLevels();
 });
 $('testNotify').onclick = () => api().TestNotification();
+$('exportCsv').onclick = async () => {
+  $('exportErr').textContent = '';
+  const r = await api().ExportHistory(); // on success Explorer shows the file
+  if (r && r.error) $('exportErr').textContent = t('Export failed: %s', r.error);
+};
 $('resetPos').onclick = () => api().ResetPillPosition();
 $('autostart').addEventListener('change', async (e) => {
   settings.autostart = await api().SetAutostart(e.target.checked);
@@ -275,6 +323,12 @@ $('taskbarChoices').addEventListener('change', (e) => {
   // keep provider display order on the pill
   settings.taskbar = lastData.map(u => u.id).filter(x => ids.includes(x)).slice(0, 2);
   saveSettings();
+});
+$('styleSeg').addEventListener('click', async (e) => {
+  const v = e.target.dataset && e.target.dataset.v;
+  if (!v || v === (settings.pillStyle || 'full')) return;
+  settings.pillStyle = await api().SetPillStyle(v);
+  renderSettings();
 });
 $('displaySeg').addEventListener('click', (e) => {
   const v = e.target.dataset && e.target.dataset.v;

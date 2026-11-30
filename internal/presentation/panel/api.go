@@ -4,7 +4,8 @@ package panel
 
 import (
 	"context"
-	"kota/internal/i18n"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 
 	"kota/internal/application"
 	"kota/internal/domain"
+	"kota/internal/i18n"
 	"kota/internal/infrastructure/storage"
 	"kota/internal/infrastructure/system"
 	"kota/internal/infrastructure/win32"
@@ -68,7 +70,7 @@ func (a *API) startup(ctx context.Context) {
 	p := a.svc.Settings.Prefs()
 	o := taskbar.Options{
 		Width: domain.ClampWidth(p.CompactWidth), Anchor: p.PillAnchor, Offset0: p.PillOffset == nil,
-		Logos: a.logos, Multi: p.AllMonitors,
+		Logos: a.logos, Multi: p.AllMonitors, Compact: domain.NormPillStyle(p.PillStyle) == domain.PillCompact,
 		OnClick: a.panel.toggle,
 		OnMoved: func(anchor string, off int) { // the user dragged a pill
 			a.svc.Settings.SetPosition(anchor, &off)
@@ -214,6 +216,16 @@ func (a *API) SetCompactWidth(w int, save bool) {
 	}
 }
 
+// SetPillStyle switches the taskbar pill between "full" and "compact" and
+// returns the style kept.
+func (a *API) SetPillStyle(style string) string {
+	style = a.svc.Settings.SetPillStyle(style)
+	if a.pill != nil {
+		a.pill.SetCompact(style == domain.PillCompact)
+	}
+	return style
+}
+
 // ResetPillPosition puts the pill back right before the Start button.
 func (a *API) ResetPillPosition() {
 	a.svc.Settings.SetPosition("", nil)
@@ -239,6 +251,12 @@ func (a *API) SetNotifications(on bool) { a.svc.Settings.SetNotifications(on) }
 func (a *API) SetNotifyLevels(warn, critical int) []int {
 	w, c := a.svc.Settings.SetNotifyLevels(warn, critical)
 	return []int{w, c}
+}
+
+// SetProviderNotify sets one provider's notification override (thresholds
+// 0 = the general ones) and returns what was kept.
+func (a *API) SetProviderNotify(id string, o domain.ProviderNotify) domain.ProviderNotify {
+	return a.svc.Settings.SetProviderNotify(id, o)
 }
 
 // TestNotification shows a sample notification (settings button).
@@ -315,3 +333,36 @@ func (a *API) DefaultHotkey() string { return hotkey.Default }
 func (a *API) HidePanel() { a.panel.hideFromUI() }
 
 func (a *API) Quit() { runtime.Quit(a.ctx) }
+
+// Export is the result of ExportHistory.
+type Export struct {
+	Path  string `json:"path"`  // the saved file
+	Error string `json:"error"` // or why it failed
+}
+
+// ExportHistory saves the 7-day history as a CSV file in Downloads and
+// shows it in Explorer.
+func (a *API) ExportHistory() Export {
+	name := "kota-history-" + time.Now().Format("2006-01-02-1504") + ".csv"
+	path := filepath.Join(system.DownloadsDir(), name)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		storage.Log("export: %v", err)
+		return Export{Error: err.Error()}
+	}
+	_, err = f.WriteString("\uFEFF") // BOM: Excel reads the file as UTF-8
+	if err == nil {
+		err = a.svc.History.ExportCSV(f, a.svc.Usage.Snapshot(), system.CSVFormat())
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(path)
+		storage.Log("export: %v", err)
+		return Export{Error: err.Error()}
+	}
+	system.RevealFile(path)
+	a.panel.hide()
+	return Export{Path: path}
+}

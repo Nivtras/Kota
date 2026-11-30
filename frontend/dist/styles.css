@@ -75,6 +75,7 @@ main[hidden] { display: none; }
 .seg button.on { background: var(--strong); color: var(--text); }
 .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+.slider-row input[type=range]:disabled { opacity: .4; }
 .levels { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px 26px; color: var(--muted); font-size: 11px; }
 .levels select {
   background: var(--pill); color: var(--text); border: 1px solid var(--line);
@@ -82,6 +83,15 @@ main[hidden] { display: none; }
 }
 .levels select option { background: var(--bg); color: var(--text); }
 .levels select:disabled { opacity: .5; }
+.per-row { display: flex; align-items: center; gap: 6px; }
+.per-on { flex: 1; min-width: 0; }
+.per-on span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.per-row select {
+  background: var(--pill); color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; font: inherit; font-size: 11px; padding: 2px 4px; max-width: 104px;
+}
+.per-row select option { background: var(--bg); color: var(--text); }
+.per-row select:disabled { opacity: .5; }
 .link-btn {
   border: 1px solid var(--line); background: var(--pill); color: var(--text);
   font: inherit; font-size: 11px; padding: 4px 10px; border-radius: 6px; cursor: pointer;

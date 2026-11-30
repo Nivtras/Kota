@@ -19,6 +19,7 @@ type Options struct {
 	Offset0 bool // true: no stored offset, use the default
 	Logos   map[string][]byte
 	Multi   bool // a pill on every monitor's taskbar
+	Compact bool // compact style (narrow, no bars)
 
 	OnClick func(pill win32.Rect)           // screen rect of the clicked pill
 	OnMoved func(anchor string, offset int) // after the user dragged a pill
@@ -36,6 +37,7 @@ func Start(o Options) *Pills {
 	}
 	primary := newPill(o.Width, o.Anchor, off, o.Logos, o.OnClick, o.OnMoved)
 	primary.onMenu = o.OnMenu
+	primary.setCompact(o.Compact) // the window thread is already running
 	return &Pills{newPillSet(primary, o.Multi)}
 }
 
@@ -44,6 +46,9 @@ func (p *Pills) SetRows(rows []application.PillRow) { p.set.setRows(rows) }
 
 // SetWidth resizes every pill (logical px).
 func (p *Pills) SetWidth(w int) { p.set.setWidth(w) }
+
+// SetCompact switches every pill between the full and the compact style.
+func (p *Pills) SetCompact(on bool) { p.set.setCompact(on) }
 
 // SetPosition moves every pill to an anchor/offset.
 func (p *Pills) SetPosition(anchor string, offset int) { p.set.setPosition(anchor, offset) }

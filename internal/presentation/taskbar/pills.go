@@ -69,6 +69,7 @@ func (ps *pillSet) each(f func(*pill)) {
 
 func (ps *pillSet) setRows(rows []pillRow) { ps.each(func(p *pill) { p.setRows(rows) }) }
 func (ps *pillSet) setWidth(w int)         { ps.each(func(p *pill) { p.setWidth(w) }) }
+func (ps *pillSet) setCompact(on bool)     { ps.each(func(p *pill) { p.setCompact(on) }) }
 func (ps *pillSet) setPosition(anchor string, off int) {
 	ps.each(func(p *pill) { p.setPosition(anchor, off) })
 }

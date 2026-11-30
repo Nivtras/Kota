@@ -155,6 +155,39 @@ func TestSettingsService(t *testing.T) {
 	}
 }
 
+func TestSettingsPerProviderAndStyle(t *testing.T) {
+	repo := &memPrefs{}
+	s := NewSettingsService(repo, &fakeAutostart{})
+	if o := s.SetProviderNotify("a", domain.ProviderNotify{Warn: 40}); o.Warn != 50 || o.Critical != 0 {
+		t.Errorf("warn 40 → %+v", o)
+	}
+	// a warning above the general critical pushes critical up
+	if o := s.SetProviderNotify("b", domain.ProviderNotify{Warn: 97}); o.Warn != 97 || o.Critical != 98 {
+		t.Errorf("warn 97 → %+v", o)
+	}
+	s.SetProviderNotify("c", domain.ProviderNotify{Off: true})
+	if len(repo.p.NotifyPer) != 3 || !repo.p.NotifyPer["c"].Off {
+		t.Errorf("stored = %+v", repo.p.NotifyPer)
+	}
+	// the copy handed out can't change the stored map
+	s.Prefs().NotifyPer["a"] = domain.ProviderNotify{Off: true}
+	if s.View().NotifyPer["a"].Off {
+		t.Error("Prefs leaked the map")
+	}
+	for _, id := range []string{"a", "b", "c"} {
+		s.SetProviderNotify(id, domain.ProviderNotify{})
+	}
+	if repo.p.NotifyPer != nil {
+		t.Errorf("defaults kept: %+v", repo.p.NotifyPer)
+	}
+	if st := s.SetPillStyle("compact"); st != "compact" || repo.p.PillStyle != "compact" {
+		t.Errorf("compact: %q %q", st, repo.p.PillStyle)
+	}
+	if st := s.SetPillStyle("x"); st != "full" || repo.p.PillStyle != "" || s.View().PillStyle != "full" {
+		t.Errorf("full: %q %q", st, repo.p.PillStyle)
+	}
+}
+
 func TestNotificationsHeldWhileBusy(t *testing.T) {
 	now := time.Now()
 	data := []domain.Usage{{ID: "c", Name: "C", Groups: []domain.Group{{Bars: []domain.Bar{

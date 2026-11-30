@@ -16,6 +16,24 @@ type Preferences struct {
 	AllMonitors    bool     `json:"allMonitors,omitempty"`    // pill on every monitor's taskbar
 	Hotkey         string   `json:"hotkey,omitempty"`         // panel shortcut, "" = default, "off" = none
 	Language       string   `json:"language,omitempty"`       // "" = Windows' language, "en", "tr"
+	PillStyle      string   `json:"pillStyle,omitempty"`      // "full" (default) | "compact"
+	// NotifyPer: per-provider notification overrides, by provider ID.
+	NotifyPer map[string]ProviderNotify `json:"notifyPer,omitempty"`
+}
+
+// Pill styles: "full" shows bars and reset times, "compact" only the logo,
+// the percentage and the reset time, in a narrow pill.
+const (
+	PillFull    = "full"
+	PillCompact = "compact"
+)
+
+// NormPillStyle maps anything but "compact" to "full".
+func NormPillStyle(s string) string {
+	if s == PillCompact {
+		return s
+	}
+	return PillFull
 }
 
 // Taskbar pill width bounds, logical px.

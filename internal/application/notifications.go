@@ -66,7 +66,7 @@ func NewNotificationService(settings *SettingsService, repo AlertRepo, out Notif
 // are off, so the state stays current, but only shown when they're on.
 func (n *NotificationService) Check(items []domain.Usage) {
 	p := n.settings.Prefs()
-	policy := domain.NewNotificationPolicy(p.NotifyWarn, p.NotifyCrit)
+	policy := domain.NewNotificationPolicy(p.NotifyWarn, p.NotifyCrit).WithOverrides(p.NotifyPer)
 	n.mu.Lock()
 	alerts, changed := policy.Check(n.state, items, time.Now())
 	if changed {

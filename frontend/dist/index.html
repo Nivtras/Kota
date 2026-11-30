@@ -46,6 +46,12 @@
         <input type="checkbox" id="multi">
         <span data-i18n>Show on all monitors</span>
       </label>
+      <div class="s-title" style="margin-top:12px" data-i18n>Style</div>
+      <div class="seg" id="styleSeg">
+        <button data-v="full" data-i18n>Full</button>
+        <button data-v="compact" data-i18n>Compact</button>
+      </div>
+      <div class="s-hint" style="margin-top:4px" data-i18n>Compact shows only the logo, the percentage and the reset time.</div>
       <div class="s-title" style="margin-top:12px" data-i18n>Taskbar width</div>
       <div class="slider-row">
         <input type="range" id="widthSlider" min="180" max="320" step="10">
@@ -81,6 +87,9 @@
         <span data-i18n>Critical at</span><select id="critAt"></select>
       </div>
       <button class="link-btn" id="testNotify" style="margin:4px 0 0 26px" data-i18n>Send a test notification</button>
+      <div class="s-title" style="margin-top:12px" data-i18n>Per provider</div>
+      <div class="s-hint" data-i18n>Turn alerts off for a provider, or give it its own thresholds.</div>
+      <div id="perProvider"></div>
     </section>
     <section class="card">
       <div class="s-title" data-i18n>API keys</div>
@@ -93,6 +102,12 @@
         <button data-v="used" data-i18n>Used</button>
         <button data-v="remaining" data-i18n>Remaining</button>
       </div>
+    </section>
+    <section class="card">
+      <div class="s-title" data-i18n>History</div>
+      <div class="s-hint" data-i18n>Every limit's readings of the last 7 days, as a spreadsheet file in Downloads.</div>
+      <button class="link-btn" id="exportCsv" data-i18n>Export as CSV</button>
+      <div class="err" id="exportErr"></div>
     </section>
   </main>
 </div>

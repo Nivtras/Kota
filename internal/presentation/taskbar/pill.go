@@ -36,6 +36,9 @@ import (
 const (
 	compactH = 40
 	gap      = 8
+	// narrowW is the compact style's width, logical px: logo, percentage
+	// and reset time.
+	narrowW = 124
 
 	timerFallback = 1 // periodic re-layout
 	timerRelayout = 2 // debounced re-layout after a taskbar change
@@ -48,7 +51,8 @@ const (
 type pill struct {
 	mu        sync.Mutex
 	rows      []pillRow
-	width     int // logical px
+	width     int  // logical px
+	compact   bool // compact style: narrow, no bar
 	hover     bool
 	startLeft int32      // Start button left edge, physical px (0 = unknown)
 	screen    win32.Rect // pill rect in screen px (for the panel)
@@ -152,7 +156,7 @@ func newPill(width int, anchor string, offset int, logos map[string][]byte,
 // primary's settings and callbacks.
 func newSecondaryPill(primary *pill, tb uintptr) *pill {
 	primary.mu.Lock()
-	p := &pill{width: primary.width, anchor: primary.anchor, offset: primary.offset, rows: primary.rows,
+	p := &pill{width: primary.width, compact: primary.compact, anchor: primary.anchor, offset: primary.offset, rows: primary.rows,
 		logos: primary.logos, onClick: primary.onClick, onMoved: primary.onMoved, onMenu: primary.onMenu,
 		icons: map[iconKey]uintptr{}, secondary: true, fixedTB: tb}
 	primary.mu.Unlock()
@@ -197,6 +201,16 @@ func (p *pill) setRows(rows []pillRow) {
 func (p *pill) setWidth(w int) {
 	p.mu.Lock()
 	p.width = domain.ClampWidth(w)
+	h := p.host
+	p.mu.Unlock()
+	if h != 0 {
+		win32.PostMessageW.Call(h, msgRelayout, 0, 0)
+	}
+}
+
+func (p *pill) setCompact(on bool) {
+	p.mu.Lock()
+	p.compact = on
 	h := p.host
 	p.mu.Unlock()
 	if h != 0 {
@@ -359,6 +373,9 @@ func trayLeftOf(tb uintptr, tbr win32.Rect, s float64) int32 {
 func (p *pill) layout() {
 	p.mu.Lock()
 	h, tb, width, startLeft := p.hwnd, p.tb, p.width, p.startLeft
+	if p.compact {
+		width = narrowW
+	}
 	anchor, offset, dragging, dragLeft := p.anchor, p.offset, p.dragging, p.dragLeft
 	p.mu.Unlock()
 	if h == 0 {
@@ -726,7 +743,7 @@ func (p *pill) paint(hwnd uintptr) {
 	useTheme(currentTheme())
 
 	p.mu.Lock()
-	rows, hover, width := p.rows, p.hover, p.width
+	rows, hover, width, compact := p.rows, p.hover, p.width, p.compact
 	p.mu.Unlock()
 
 	wr, _ := win32.WindowRect(hwnd)
@@ -776,9 +793,24 @@ func (p *pill) paint(hwnd uintptr) {
 	if width >= 260 {
 		nameW = px(70)
 	}
+	if compact {
+		pad = px(8)
+	}
 	for i, r := range rows {
 		y := y0 + int32(i)*(rowH+rowGap)
 		x := pad
+		if compact { // logo, "40%" in the level's colour, reset time
+			p.drawLogo(mdc, r.ID, r.Name, x, y, logo)
+			x += logo + cg
+			if !r.HasBar {
+				drawText(mdc, fSmall, colMuted, r.NA, win32.R(x, y, W-pad, y+rowH), dtLeft)
+				continue
+			}
+			pctW := px(34)
+			drawText(mdc, fPct, levelColor(r.Level), itoaPct(r.Value), win32.R(x, y, x+pctW, y+rowH), dtLeft)
+			drawText(mdc, fSmall, colMuted, r.Reset, win32.R(x+pctW, y, W-pad, y+rowH), dtRight)
+			continue
+		}
 		p.drawLogo(mdc, r.ID, r.Name, x, y, logo)
 		x += logo + cg
 		if nameW > 0 {

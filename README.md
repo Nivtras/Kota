@@ -3,7 +3,7 @@
 <h1 align="center">Kota</h1>
 
 <p align="center"><b>Your AI usage limits, right on the Windows taskbar.</b><br>
-Claude · Codex · Antigravity · Gemini CLI · OpenRouter · GitHub Copilot · Cursor — one glance, no browser tabs.</p>
+Claude · Codex · Antigravity · Gemini CLI · OpenRouter · GitHub Copilot · Cursor · Windsurf · JetBrains AI — one glance, no browser tabs.</p>
 
 <p align="center"><img src="docs/pill.png" alt="Kota on the taskbar"></p>
 
@@ -16,6 +16,7 @@ tell at a glance whether you're burning through it faster than the clock.
 ## Features
 
 - **Taskbar pill** — up to two providers, their 5-hour limit (or the most-used one), reset countdown.
+  A **compact** style shows just the logo, the percentage and the reset time in a narrow pill.
 - **Pace marker** — the thin line on each bar is how much of the window has elapsed. Past the line
   means you're ahead of the clock; the panel warns *"At this pace: limit reached in 1h 22m"*.
 - **Panel** (click the pill) — every limit of every provider, token totals for the last 5 h / 7 days,
@@ -24,6 +25,9 @@ tell at a glance whether you're burning through it faster than the clock.
 - **English and Turkish** — follows the Windows display language; can be set in settings.
 - **Notifications** — at a warning and a critical threshold (80 % / 95 % by default, adjustable),
   and when a used-up limit is available again. Held back during fullscreen, games and presentations.
+  Per provider you can turn them off or set its own thresholds.
+- **CSV export** — every limit's readings of the last 7 days into Downloads (Settings → History),
+  with Windows' list separator so Excel opens it in columns.
 - **Follow the tool you're using** (optional) — the pill shows Claude first while you're in Claude
   Code, Codex while you're in Codex, … including CLIs running inside terminals and editors.
 - **All monitors** (optional) — a pill on every taskbar.
@@ -32,6 +36,14 @@ tell at a glance whether you're burning through it faster than the clock.
 - Small: one ~15 MB exe, no runtime to install (WebView2 ships with Windows 11).
 
 ## Install
+
+With [winget](https://learn.microsoft.com/windows/package-manager/) (once the package is published):
+
+```powershell
+winget install Nivtras.Kota
+```
+
+Or by hand:
 
 1. Download **Kota-win64.zip** from the [latest release](../../releases/latest) and extract it.
 2. Run **Kota.exe**. It offers to install for your user (no admin rights): `%LOCALAPPDATA%\Programs\Kota`,
@@ -54,6 +66,8 @@ you paste into **Settings → API keys** instead:
 | **OpenRouter** | Your API key (Settings → API keys). Key spending limit, prepaid credits and today / this week / this month spend from the documented `/api/v1/key` and `/credits` endpoints. |
 | **GitHub Copilot** | A GitHub token (Settings → API keys, `GH_TOKEN`, or a signed-in GitHub CLI). Monthly premium-request quota from Copilot's usage endpoint. |
 | **Cursor** | The Cursor app's sign-in (read-only from its local state database). Included usage for the billing cycle, Auto / API model shares and on-demand spend. |
+| **Windsurf** | The plan info the Windsurf app caches in its local state database (read-only, nothing is sent). Daily / weekly quota, or prompt credits and flow actions on older plans. Updated while Windsurf runs. |
+| **JetBrains AI** | The AI quota JetBrains IDEs save in their config folder (`%APPDATA%\JetBrains\<IDE>\options`, read-only, nothing is sent). Monthly AI credits and top-up credits; the IDE saves it now and then, so it can lag behind. |
 
 Providers that aren't installed are simply hidden.
 
@@ -67,7 +81,7 @@ Providers that aren't installed are simply hidden.
   if so. Nothing is downloaded automatically: **Update now** downloads the release's `Kota.exe`
   from GitHub, checks its SHA-256 against the release and restarts on it. You can turn the check
   off in settings.
-- Kota never writes to Codex's, Gemini CLI's or Cursor's credentials. For Claude, an expired access token is refreshed the
+- Kota never writes to Codex's, Gemini CLI's or Cursor's credentials, or to Windsurf's or JetBrains' files. For Claude, an expired access token is refreshed the
   same way Claude Code does it and written back with every other field preserved.
 - Settings, caches and the 7-day history live in `%APPDATA%\Kota`. If something goes wrong,
   `crash.log` there has the details (no tokens or keys are written to it).

@@ -60,15 +60,50 @@ func NewAlertState() *AlertState {
 	return &AlertState{Sent: map[string]time.Time{}, Prev: map[string]float64{}}
 }
 
+// ProviderNotify overrides the notification settings for one provider.
+type ProviderNotify struct {
+	Off      bool `json:"off,omitempty"`      // no alerts for this provider
+	Warn     int  `json:"warn,omitempty"`     // 0 = the general threshold
+	Critical int  `json:"critical,omitempty"` // 0 = the general threshold
+}
+
+// IsDefault reports whether the override changes nothing (and needn't be stored).
+func (o ProviderNotify) IsDefault() bool { return o == ProviderNotify{} }
+
+// Levels are the thresholds of one provider, % used.
+type Levels struct{ Warn, Critical float64 }
+
 // NotificationPolicy decides which alerts are due.
 type NotificationPolicy struct {
-	Warn, Critical float64 // % used
+	Warn, Critical float64 // % used, for providers without an override
+	Per            map[string]ProviderNotify
 }
 
 // NewNotificationPolicy builds a policy from (possibly unset) thresholds.
 func NewNotificationPolicy(warn, critical int) NotificationPolicy {
 	w, c := NormLevels(warn, critical)
-	return NotificationPolicy{float64(w), float64(c)}
+	return NotificationPolicy{Warn: float64(w), Critical: float64(c)}
+}
+
+// WithOverrides adds per-provider settings (provider ID → override).
+func (p NotificationPolicy) WithOverrides(per map[string]ProviderNotify) NotificationPolicy {
+	p.Per = per
+	return p
+}
+
+// For returns a provider's thresholds and whether its alerts are shown.
+// An override's unset threshold falls back to the general one.
+func (p NotificationPolicy) For(id string) (Levels, bool) {
+	o := p.Per[id]
+	warn, crit := o.Warn, o.Critical
+	if warn == 0 {
+		warn = int(p.Warn)
+	}
+	if crit == 0 {
+		crit = int(p.Critical)
+	}
+	w, c := NormLevels(warn, crit)
+	return Levels{float64(w), float64(c)}, !o.Off
 }
 
 // windowKey identifies one instance of a limit window. Reset times are
@@ -85,18 +120,23 @@ func windowKey(resetsAt string) string {
 // tells whether st.Sent changed (and should be persisted).
 func (p NotificationPolicy) Check(st *AlertState, items []Usage, now time.Time) (alerts []Alert, sentChanged bool) {
 	for _, u := range items {
+		lv, on := p.For(u.ID)
 		for _, g := range u.Groups {
 			for _, b := range g.Bars {
 				id := u.ID + "|" + g.Name + "|" + b.Label
 				base := Alert{Provider: u.Name, Group: g.Name, Label: b.Label}
 				used := b.LiveUsed(now)
 
-				if prev, ok := st.Prev[id]; ok && prev >= p.Warn && used <= refilledMax {
+				prev, seen := st.Prev[id]
+				st.Prev[id] = used
+				if !on {
+					continue // muted: keep the readings current, say nothing
+				}
+				if seen && prev >= lv.Warn && used <= refilledMax {
 					a := base
 					a.Kind, a.Used = AlertAvailable, used
 					alerts = append(alerts, a)
 				}
-				st.Prev[id] = used
 
 				reset, ok := b.resetTime()
 				wk := windowKey(b.ResetsAt)
@@ -107,12 +147,12 @@ func (p NotificationPolicy) Check(st *AlertState, items []Usage, now time.Time) 
 				a.Used, a.ResetIn = used, reset.Sub(now)
 				warnKey, critKey := id+"|"+wk+"|80", id+"|"+wk+"|95"
 				switch {
-				case used >= p.Critical && st.Sent[critKey].IsZero():
+				case used >= lv.Critical && st.Sent[critKey].IsZero():
 					st.Sent[critKey], st.Sent[warnKey] = now, now
 					a.Kind = AlertCritical
 					alerts = append(alerts, a)
 					sentChanged = true
-				case used >= p.Warn && used < p.Critical && st.Sent[warnKey].IsZero():
+				case used >= lv.Warn && used < lv.Critical && st.Sent[warnKey].IsZero():
 					st.Sent[warnKey] = now
 					a.Kind = AlertWarn
 					alerts = append(alerts, a)

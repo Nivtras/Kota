@@ -20,9 +20,12 @@ type Settings struct {
 	Update    bool     `json:"update"` // daily release check
 	Warn      int      `json:"warn"`   // notification thresholds, % used
 	Critical  int      `json:"critical"`
-	Hotkey    string   `json:"hotkey"`   // panel shortcut ("" = default, "off")
-	Language  string   `json:"language"` // chosen: "" (follow Windows), "en", "tr"
-	Lang      string   `json:"lang"`     // in use: "en" or "tr" (filled by the panel API)
+	Hotkey    string   `json:"hotkey"`    // panel shortcut ("" = default, "off")
+	Language  string   `json:"language"`  // chosen: "" (follow Windows), "en", "tr"
+	PillStyle string   `json:"pillStyle"` // "full" | "compact"
+	Lang      string   `json:"lang"`      // in use: "en" or "tr" (filled by the panel API)
+	// NotifyPer: per-provider overrides (provider ID → override).
+	NotifyPer map[string]domain.ProviderNotify `json:"notifyPer"`
 }
 
 // SettingsService owns the preferences and the "tool in use" (follow mode).
@@ -61,6 +64,13 @@ func (s *SettingsService) Prefs() domain.Preferences {
 	defer s.mu.Unlock()
 	p := s.prefs
 	p.Taskbar = append([]string(nil), p.Taskbar...)
+	if p.NotifyPer != nil {
+		per := make(map[string]domain.ProviderNotify, len(p.NotifyPer))
+		for k, v := range p.NotifyPer {
+			per[k] = v
+		}
+		p.NotifyPer = per
+	}
 	return p
 }
 
@@ -107,6 +117,11 @@ func (s *SettingsService) View() Settings {
 		Update:    !p.UpdateCheckOff,
 		Hotkey:    p.Hotkey,
 		Language:  p.Language,
+		PillStyle: domain.NormPillStyle(p.PillStyle),
+		NotifyPer: p.NotifyPer,
+	}
+	if v.NotifyPer == nil {
+		v.NotifyPer = map[string]domain.ProviderNotify{}
 	}
 	v.Warn, v.Critical = domain.NormLevels(p.NotifyWarn, p.NotifyCrit)
 	return v
@@ -137,6 +152,56 @@ func (s *SettingsService) SetNotifyLevels(warn, critical int) (int, int) {
 	warn, critical = domain.NormLevels(warn, critical)
 	s.Update(true, func(p *domain.Preferences) { p.NotifyWarn, p.NotifyCrit = warn, critical })
 	return warn, critical
+}
+
+// SetProviderNotify stores one provider's notification override and returns
+// what was kept: thresholds are normalised like the general ones (0 = use
+// the general one); an override that changes nothing is removed.
+func (s *SettingsService) SetProviderNotify(id string, o domain.ProviderNotify) domain.ProviderNotify {
+	if o.Warn != 0 || o.Critical != 0 {
+		p := s.Prefs()
+		gw, gc := domain.NormLevels(p.NotifyWarn, p.NotifyCrit)
+		w, c := o.Warn, o.Critical
+		if w == 0 {
+			w = gw
+		}
+		if c == 0 {
+			c = gc
+		}
+		w, c = domain.NormLevels(w, c)
+		if o.Warn != 0 {
+			o.Warn = w
+		}
+		if o.Critical != 0 || c != gc { // a raised warning can push critical up
+			o.Critical = c
+		}
+	}
+	s.Update(true, func(p *domain.Preferences) {
+		if o.IsDefault() {
+			delete(p.NotifyPer, id)
+			if len(p.NotifyPer) == 0 {
+				p.NotifyPer = nil
+			}
+			return
+		}
+		if p.NotifyPer == nil {
+			p.NotifyPer = map[string]domain.ProviderNotify{}
+		}
+		p.NotifyPer[id] = o
+	})
+	return o
+}
+
+// SetPillStyle stores the pill style and returns the one kept.
+func (s *SettingsService) SetPillStyle(style string) string {
+	style = domain.NormPillStyle(style)
+	s.Update(true, func(p *domain.Preferences) {
+		p.PillStyle = style
+		if style == domain.PillFull {
+			p.PillStyle = "" // the default isn't stored
+		}
+	})
+	return style
 }
 
 func (s *SettingsService) SetNotifications(on bool) {
