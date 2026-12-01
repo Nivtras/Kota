@@ -116,6 +116,9 @@ main[hidden] { display: none; }
 .cred-hint { margin: 4px 0 0 26px; }
 .cred-hint a { color: var(--accent); }
 .cred-err { margin-left: 26px; }
+.cred-budget-row { align-items: center; color: var(--muted); font-size: 11px; }
+.cred-budget-row > span:first-child { flex: 1; }
+.cred-budget-row .cred-budget { flex: 0 0 72px; text-align: right; }
 .slider-row .val { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 
 /* ---------- panel ---------- */

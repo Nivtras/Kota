@@ -26,6 +26,7 @@ internal/
     pace.go                   elapsed share of a window, "at this pace … runs out in"
     notification.go           NotificationPolicy: thresholds (general + per provider), once per window, "available again"
     history.go                sampling rule (10 min / ≥ 1 point), 7-day series, charted limits
+    budget.go                 monthly budget → bar (BudgetBar, MonthWindow)
     history_csv.go            CSV export of the history (separator / decimal sign passed in)
     schedule.go               adaptive refresh delay
     preferences.go            stored preferences + validation (width, display, pill style, max 2 providers)
@@ -34,13 +35,14 @@ internal/
     ports.go                  UsageSource, PreferencesRepo, HistoryRepo, AlertRepo, Notifier,
                               ReleaseSource, Autostart, Presence
     settings.go               SettingsService (+ the Settings view the panel shows)
-    usage.go                  UsageService: parallel fetch, single-flight, adaptive refresh loop
+    usage.go                  UsageService: parallel fetch, single-flight, adaptive refresh loop, budget bars
     notifications.go          NotificationService: applies the policy, holds alerts during fullscreen
     history.go                HistoryService (+ CSV export)
     updates.go                UpdateService: daily release check
     taskbar.go                PillRows: what the pill draws for the current data
   infrastructure/
-    providers/                Claude, Codex, Antigravity, Gemini CLI, OpenRouter, Copilot, Cursor, Windsurf, JetBrains AI
+    providers/                Claude, Codex, Antigravity, Gemini CLI, OpenRouter, Copilot, Cursor, Windsurf, JetBrains AI,
+                              Anthropic / OpenAI API spend (apispend.go)
                               (+ token parsing, per-day tally, caches)
     storage/                  %APPDATA%\Kota: config.json, history.json, notify-state.json, dock.log,
                               secrets.dat (DPAPI), crash.log

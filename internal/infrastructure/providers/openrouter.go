@@ -170,9 +170,10 @@ func openRouterResult(k openRouterKey, c *openRouterCredits, now time.Time) remo
 			r.Details = append(r.Details, domain.Stat{Label: s.label, Value: usd(*s.v)})
 		}
 	}
+	r.MonthSpend = d.UsageMonthly
 	if len(bars) > 0 {
 		r.Groups = []domain.Group{{Bars: bars}}
-	} else {
+	} else if d.UsageMonthly == nil { // with spend, a budget can give a bar
 		r.Note = "Nothing to measure against yet: add credits, or set a credit limit on this key at openrouter.ai to get a bar. Spend is under the arrow."
 	}
 	return r

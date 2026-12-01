@@ -28,7 +28,7 @@ type installer interface{ Installed() bool }
 
 // Supported is every provider Kota knows, in display order.
 func Supported() []Provider {
-	return []Provider{&Claude{}, &Codex{}, &Antigravity{}, &Gemini{}, &OpenRouter{}, &Copilot{}, &Cursor{}, &Windsurf{}, &JetBrains{}}
+	return []Provider{&Claude{}, &Codex{}, &Antigravity{}, &Gemini{}, &OpenRouter{}, &AnthropicAPI{}, &OpenAIAPI{}, &Copilot{}, &Cursor{}, &Windsurf{}, &JetBrains{}}
 }
 
 // Present reports whether p is set up on this machine.

@@ -292,3 +292,31 @@ func TestPreferences(t *testing.T) {
 		t.Error("NormTaskbar")
 	}
 }
+
+func TestBudget(t *testing.T) {
+	for in, want := range map[float64]float64{-5: 0, 0: 0, 12.345: 12.35, 2e6: MaxBudget} {
+		if got := NormBudget(in); got != want {
+			t.Errorf("NormBudget(%v) = %v, want %v", in, got, want)
+		}
+	}
+	now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
+	end, length := MonthWindow(now)
+	if end != time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC) || length != 28*24*time.Hour {
+		t.Errorf("month window = %v, %v", end, length)
+	}
+	spend := 30.0
+	u := Usage{MonthSpend: &spend}
+	if _, ok := u.BudgetBar(0, now); ok {
+		t.Error("no budget, no bar")
+	}
+	if _, ok := (Usage{}).BudgetBar(100, now); ok {
+		t.Error("no spend, no bar")
+	}
+	b, ok := u.BudgetBar(120, now)
+	if !ok || b.Label != BudgetLabel || b.UsedPct != 25 || b.ResetsAt != "2026-03-01T00:00:00Z" || b.WindowSec != 28*86400 {
+		t.Errorf("bar = %+v", b)
+	}
+	if b, _ := u.BudgetBar(20, now); b.UsedPct != 100 { // over budget
+		t.Errorf("over = %v", b.UsedPct)
+	}
+}

@@ -62,9 +62,12 @@ type Usage struct {
 	Tokens    []TokenWindow `json:"tokens,omitempty"`
 	Daily     []DayAmount   `json:"daily,omitempty"`     // last days, oldest first
 	DailyUnit string        `json:"dailyUnit,omitempty"` // DailyTokens | DailyUSD
-	Note      string        `json:"note,omitempty"`
-	Error     string        `json:"error,omitempty"`
-	UpdatedAt string        `json:"updatedAt"`
+	// MonthSpend is the USD spent this calendar month (UTC), for providers
+	// that bill by use; with a budget it becomes a bar (see BudgetBar).
+	MonthSpend *float64 `json:"monthSpend,omitempty"`
+	Note       string   `json:"note,omitempty"`
+	Error      string   `json:"error,omitempty"`
+	UpdatedAt  string   `json:"updatedAt"`
 }
 
 // resetTime parses ResetsAt; ok is false when it is missing or malformed.

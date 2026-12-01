@@ -26,6 +26,8 @@ type Settings struct {
 	Lang      string   `json:"lang"`      // in use: "en" or "tr" (filled by the panel API)
 	// NotifyPer: per-provider overrides (provider ID → override).
 	NotifyPer map[string]domain.ProviderNotify `json:"notifyPer"`
+	// Budgets: monthly spending budget in USD, by provider ID.
+	Budgets map[string]float64 `json:"budgets"`
 }
 
 // ProviderInfo is one provider Kota supports, for the settings list:
@@ -80,6 +82,13 @@ func (s *SettingsService) Prefs() domain.Preferences {
 		}
 		p.NotifyPer = per
 	}
+	if p.Budgets != nil {
+		b := make(map[string]float64, len(p.Budgets))
+		for k, v := range p.Budgets {
+			b[k] = v
+		}
+		p.Budgets = b
+	}
 	return p
 }
 
@@ -128,9 +137,13 @@ func (s *SettingsService) View() Settings {
 		Language:  p.Language,
 		PillStyle: domain.NormPillStyle(p.PillStyle),
 		NotifyPer: p.NotifyPer,
+		Budgets:   p.Budgets,
 	}
 	if v.NotifyPer == nil {
 		v.NotifyPer = map[string]domain.ProviderNotify{}
+	}
+	if v.Budgets == nil {
+		v.Budgets = map[string]float64{}
 	}
 	v.Warn, v.Critical = domain.NormLevels(p.NotifyWarn, p.NotifyCrit)
 	return v
@@ -199,6 +212,33 @@ func (s *SettingsService) SetProviderNotify(id string, o domain.ProviderNotify) 
 		p.NotifyPer[id] = o
 	})
 	return o
+}
+
+// SetBudget stores a provider's monthly budget in USD (0 removes it) and
+// returns the value kept.
+func (s *SettingsService) SetBudget(id string, usd float64) float64 {
+	usd = domain.NormBudget(usd)
+	s.Update(true, func(p *domain.Preferences) {
+		if usd == 0 {
+			delete(p.Budgets, id)
+			if len(p.Budgets) == 0 {
+				p.Budgets = nil
+			}
+			return
+		}
+		if p.Budgets == nil {
+			p.Budgets = map[string]float64{}
+		}
+		p.Budgets[id] = usd
+	})
+	return usd
+}
+
+// Budget is a provider's monthly budget in USD (0 = none).
+func (s *SettingsService) Budget(id string) float64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.prefs.Budgets[id]
 }
 
 // SetPillStyle stores the pill style and returns the one kept.

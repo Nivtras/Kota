@@ -9,6 +9,8 @@ const LOGOS = {
   codex:       { img: 'logos/codex.png',       bg: '#10a37f', ch: 'X' },
   gemini:      { img: 'logos/gemini.png',      bg: '#4285f4', ch: 'G' },
   openrouter:  { img: 'logos/openrouter.png',  bg: '#6467f2', ch: 'O' },
+  'anthropic-api': { bg: '#c96442', ch: 'A' },
+  'openai-api':    { bg: '#0f0f0f', ch: 'O' },
   copilot:     { img: 'logos/copilot.png',     bg: '#2b3137', ch: 'C' },
   cursor:      { img: 'logos/cursor.png',      bg: '#1b1b1b', ch: 'C' },
   windsurf:    { bg: '#0b7a6f', ch: 'W' },
@@ -385,6 +387,7 @@ function renderCredentials() {
           <button class="link-btn cred-replace">${esc(t('Replace'))}</button>
           <button class="link-btn cred-remove">${esc(t('Remove'))}</button>
         </div>`}
+      ${c.budget && c.set ? budgetHTML(c.id) : ''}
       <div class="err cred-err"></div>
     </div>`;
   }).join('') || `<div class="s-hint">${esc(t('No providers need a key.'))}</div>`;
@@ -406,9 +409,29 @@ $('credList').addEventListener('click', async (e) => {
     loadCredentials();
   }
 });
+// Monthly budget (USD) for providers that report spend: their bar.
+function budgetHTML(id) {
+  const v = (settings.budgets || {})[id] || '';
+  return `<label class="cred-row cred-budget-row">
+      <span>${esc(t('Monthly budget'))}</span>
+      <span class="cred-dollar">$</span>
+      <input type="number" class="cred-input cred-budget" min="0" step="1" value="${v}" placeholder="${esc(t('none'))}">
+    </label>
+    <div class="s-hint cred-hint">${esc(t('The spend of this month is shown as a bar against it. Empty = no bar.'))}</div>`;
+}
+$('credList').addEventListener('change', async (e) => {
+  if (!e.target.classList.contains('cred-budget')) return;
+  const id = e.target.closest('.cred').dataset.id;
+  const kept = await api().SetBudget(id, Math.max(0, +e.target.value || 0));
+  settings.budgets = settings.budgets || {};
+  if (kept) settings.budgets[id] = kept; else delete settings.budgets[id];
+  e.target.value = kept || '';
+});
 function focusCred(id) { const i = $('credList').querySelector(`.cred[data-id="${id}"] .cred-input`); if (i) i.focus(); }
 $('credList').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.classList.contains('cred-input')) e.target.closest('.cred').querySelector('.cred-save').click();
+  if (e.key !== 'Enter' || !e.target.classList.contains('cred-input')) return;
+  if (e.target.classList.contains('cred-budget')) { e.target.blur(); return; } // blur fires "change"
+  e.target.closest('.cred').querySelector('.cred-save').click();
 });
 $('settingsBtn').onclick = () => showSettings($('settings').hidden);
 

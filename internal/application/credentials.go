@@ -12,6 +12,7 @@ type KeyDef struct {
 	Secret string // name in the SecretStore
 	Hint   string // where to get one
 	URL    string // page to create one
+	Budget bool   // reports monthly spend, so a budget can be set
 }
 
 // Credential is a KeyDef plus whether a key is stored. The key itself never
@@ -22,6 +23,9 @@ type Credential struct {
 	Set  bool   `json:"set"`
 	Hint string `json:"hint"`
 	URL  string `json:"url"`
+	// Budget: the provider reports its month's spend; the panel offers a
+	// monthly budget field (Settings.Budgets).
+	Budget bool `json:"budget"`
 }
 
 // CredentialService manages the user's API keys.
@@ -38,7 +42,7 @@ func NewCredentialService(store SecretStore, defs []KeyDef) *CredentialService {
 func (c *CredentialService) List() []Credential {
 	out := make([]Credential, 0, len(c.defs))
 	for _, d := range c.defs {
-		out = append(out, Credential{ID: d.ID, Name: d.Name, Set: c.store.Get(d.Secret) != "", Hint: d.Hint, URL: d.URL})
+		out = append(out, Credential{ID: d.ID, Name: d.Name, Set: c.store.Get(d.Secret) != "", Hint: d.Hint, URL: d.URL, Budget: d.Budget})
 	}
 	return out
 }

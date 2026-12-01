@@ -3,7 +3,8 @@
 <h1 align="center">Kota</h1>
 
 <p align="center"><b>Your AI usage limits, right on the Windows taskbar.</b><br>
-Claude · Codex · Antigravity · Gemini CLI · OpenRouter · GitHub Copilot · Cursor · Windsurf · JetBrains AI — one glance, no browser tabs.</p>
+Claude · Codex · Antigravity · Gemini CLI · OpenRouter · GitHub Copilot · Cursor · Windsurf · JetBrains AI ·<br>
+Anthropic and OpenAI API spend — one glance, no browser tabs.</p>
 
 <p align="center"><img src="docs/pill.png" alt="Kota on the taskbar"></p>
 
@@ -16,7 +17,9 @@ tell at a glance whether you're burning through it faster than the clock.
 ## Features
 
 - **Taskbar pill** — up to two providers, their 5-hour limit (or the most-used one), reset countdown.
-  A **compact** style shows just the logo, the percentage and the reset time in a narrow pill.
+  A **compact** style shows just the logo, the percentage and the reset time in a narrow pill:
+
+  <img src="docs/pill-compact.png" alt="Compact pill">
 - **Pace marker** — the thin line on each bar is how much of the window has elapsed. Past the line
   means you're ahead of the clock; the panel warns *"At this pace: limit reached in 1h 22m"*.
 - **Panel** (click the pill) — every limit of every provider, token totals for the last 5 h / 7 days,
@@ -26,6 +29,9 @@ tell at a glance whether you're burning through it faster than the clock.
 - **Notifications** — at a warning and a critical threshold (80 % / 95 % by default, adjustable),
   and when a used-up limit is available again. Held back during fullscreen, games and presentations.
   Per provider you can turn them off or set its own thresholds.
+- **API spend** — this month's pay-as-you-go spend on the Anthropic and OpenAI APIs (and OpenRouter),
+  with spend per day. Set a **monthly budget** and it becomes a bar like any other limit, with the
+  same notifications.
 - **CSV export** — every limit's readings of the last 7 days into Downloads (Settings → History),
   with Windows' list separator so Excel opens it in columns.
 - **Follow the tool you're using** (optional) — the pill shows Claude first while you're in Claude
@@ -33,6 +39,8 @@ tell at a glance whether you're burning through it faster than the clock.
 - **All monitors** (optional) — a pill on every taskbar.
 - Light / dark theme, drag to reposition, right-click menu, hover tooltip, start with Windows.
 - Adaptive refresh: every 2 min while you're active, 15 min when idle, right after a limit resets.
+<p align="center"><img src="docs/settings.png" width="360" alt="Settings: per-provider notifications, API keys and a monthly budget"></p>
+
 - Small: one ~15 MB exe, no runtime to install (WebView2 ships with Windows 11).
 
 ## Install
@@ -55,7 +63,7 @@ Windows SmartScreen may warn because the exe isn't code-signed yet: *More info �
 
 ### What it needs
 
-Sign in to the tools you use; Kota reads their existing local sign-in. Two providers work with a key
+Sign in to the tools you use; Kota reads their existing local sign-in. A few providers work with a key
 you paste into **Settings → API keys** instead:
 
 | Provider | Where the data comes from |
@@ -65,12 +73,16 @@ you paste into **Settings → API keys** instead:
 | **Antigravity** | The running Antigravity app (local language server), or the `agy` CLI when the app is closed. |
 | **Gemini CLI** | The CLI's Google sign-in (`~/.gemini/oauth_creds.json`, read-only; run `gemini` once). Daily quota per model tier (Pro / Flash / Flash Lite) from Code Assist. |
 | **OpenRouter** | Your API key (Settings → API keys). Key spending limit, prepaid credits and today / this week / this month spend from the documented `/api/v1/key` and `/credits` endpoints. |
+| **Anthropic API** | An Admin API key (`sk-ant-admin…`, Settings → API keys; create it at *Claude Console → Settings → Admin keys*, organizations only). This month's spend and spend per day from the [Usage and Cost Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api); the data lags by a few hours. |
+| **OpenAI API** | An Admin key (`sk-admin-…`, Settings → API keys; *OpenAI Platform → Settings → Organization → Admin keys*). This month's spend and spend per day from the [Costs API](https://platform.openai.com/docs/api-reference/usage/costs). |
 | **GitHub Copilot** | A GitHub token (Settings → API keys, `GH_TOKEN`, or a signed-in GitHub CLI). Monthly premium-request quota from Copilot's usage endpoint. |
 | **Cursor** | The Cursor app's sign-in (read-only from its local state database). Included usage for the billing cycle, Auto / API model shares and on-demand spend. |
 | **Windsurf** | The plan info the Windsurf app caches in its local state database (read-only, nothing is sent). Daily / weekly quota, or prompt credits and flow actions on older plans. Updated while Windsurf runs. |
 | **JetBrains AI** | The AI quota JetBrains IDEs save in their config folder (`%APPDATA%\JetBrains\<IDE>\options`, read-only, nothing is sent). Monthly AI credits and top-up credits; the IDE saves it now and then, so it can lag behind. |
 
-Providers that aren't installed are simply hidden.
+Providers that aren't installed are simply hidden. Admin keys can manage your whole organization:
+Kota only reads cost reports with them, but create one just for Kota and remove it when you stop
+using it.
 
 ## Privacy
 

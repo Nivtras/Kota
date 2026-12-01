@@ -217,6 +217,57 @@ func TestNotificationsHeldWhileBusy(t *testing.T) {
 	}
 }
 
+func TestBudgets(t *testing.T) {
+	repo := &memPrefs{}
+	s := NewSettingsService(repo, &fakeAutostart{})
+	if v := s.SetBudget("x", 49.999); v != 50 || repo.p.Budgets["x"] != 50 || s.Budget("x") != 50 {
+		t.Errorf("set = %v, stored %+v", v, repo.p.Budgets)
+	}
+	s.Prefs().Budgets["x"] = 1
+	if s.View().Budgets["x"] != 50 {
+		t.Error("Prefs leaked the map")
+	}
+	if s.SetBudget("x", 0); repo.p.Budgets != nil || s.Budget("x") != 0 {
+		t.Errorf("cleared: %+v", repo.p.Budgets)
+	}
+
+	now := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)
+	spend := 12.5
+	u := domain.Usage{ID: "x", MonthSpend: &spend, Groups: []domain.Group{}}
+	if got := withBudget(u, 0, now); got.Note != BudgetHint || len(got.Groups) != 0 {
+		t.Errorf("no budget = %+v", got)
+	}
+	got := withBudget(u, 50, now)
+	if len(got.Groups) != 1 || got.Groups[0].Bars[0].UsedPct != 25 || got.Note != "" || got.Groups[0].Bars[0].Tooltip == "" {
+		t.Errorf("budget = %+v", got)
+	}
+	// no spend reported, or an error: untouched
+	if got := withBudget(domain.Usage{ID: "y"}, 50, now); len(got.Groups) != 0 || got.Note != "" {
+		t.Errorf("no spend = %+v", got)
+	}
+	u.Error = "boom"
+	if got := withBudget(u, 50, now); len(got.Groups) != 0 {
+		t.Errorf("error = %+v", got)
+	}
+
+	// the service applies budgets to what it fetched
+	src := &spendSource{spend: 40}
+	svc := NewUsageService(func() []UsageSource { return []UsageSource{src} }, &fakePresence{})
+	svc.SetBudgets(func(id string) float64 { return 80 })
+	if out := svc.Fetch(); len(out[0].Groups) != 1 || out[0].Groups[0].Bars[0].UsedPct != 50 {
+		t.Errorf("fetched = %+v", out)
+	}
+}
+
+type spendSource struct{ spend float64 }
+
+func (s *spendSource) ID() string   { return "spend" }
+func (s *spendSource) Name() string { return "Spend" }
+func (s *spendSource) Fetch(context.Context) domain.Usage {
+	v := s.spend
+	return domain.Usage{ID: "spend", Name: "Spend", Groups: []domain.Group{}, MonthSpend: &v}
+}
+
 func TestUsageFetchSharedByConcurrentCallers(t *testing.T) {
 	src := &slowSource{}
 	s := NewUsageService(func() []UsageSource { return []UsageSource{src} }, &fakePresence{})

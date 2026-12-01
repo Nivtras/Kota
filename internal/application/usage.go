@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"kota/internal/domain"
+	"kota/internal/i18n"
 )
 
 const (
@@ -26,11 +27,16 @@ type UsageService struct {
 	kick      chan struct{} // asks the loop to fetch now
 	onUsage   []func([]domain.Usage)
 	onTick    []func()
+	budget    func(id string) float64 // monthly budget in USD, 0 = none
 }
 
 func NewUsageService(sources func() []UsageSource, presence Presence) *UsageService {
 	return &UsageService{sources: sources, presence: presence, kick: make(chan struct{}, 1)}
 }
+
+// SetBudgets gives the service the user's monthly budgets: a provider that
+// reports its month's spend gets a "Monthly budget" bar against it.
+func (s *UsageService) SetBudgets(f func(id string) float64) { s.budget = f }
 
 // OnUsage registers f for every new result (called on the fetching goroutine).
 func (s *UsageService) OnUsage(f func([]domain.Usage)) { s.onUsage = append(s.onUsage, f) }
@@ -81,6 +87,11 @@ func (s *UsageService) Fetch() []domain.Usage {
 		}(i, src)
 	}
 	wg.Wait()
+	if s.budget != nil {
+		for i := range out {
+			out[i] = withBudget(out[i], s.budget(out[i].ID), time.Now())
+		}
+	}
 
 	s.mu.Lock()
 	s.last, s.fetching, s.fetchedAt = out, nil, time.Now()
@@ -141,3 +152,24 @@ func (s *UsageService) Run() {
 		}
 	}
 }
+
+// withBudget puts the budget bar first in u. A provider that reports its
+// spend but has nothing to show a bar for gets a hint to set a budget.
+func withBudget(u domain.Usage, budget float64, now time.Time) domain.Usage {
+	if u.Error != "" || u.MonthSpend == nil {
+		return u
+	}
+	b, ok := u.BudgetBar(budget, now)
+	if !ok {
+		if len(u.Groups) == 0 && u.Note == "" {
+			u.Note = BudgetHint
+		}
+		return u
+	}
+	b.Tooltip = i18n.T("$%.2f of your $%.2f budget spent this month (UTC)", *u.MonthSpend, budget)
+	u.Groups = append([]domain.Group{{Bars: []domain.Bar{b}}}, u.Groups...)
+	return u
+}
+
+// BudgetHint is the note on a pay-as-you-go provider without a bar.
+const BudgetHint = "Set a monthly budget in Settings → API keys to get a bar. Spend is under the arrow."

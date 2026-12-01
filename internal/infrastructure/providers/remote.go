@@ -26,6 +26,8 @@ type remoteResult struct {
 	// Per-day history, if the provider has one.
 	Daily     []domain.DayAmount `json:"daily,omitempty"`
 	DailyUnit string             `json:"dailyUnit,omitempty"`
+	// USD spent this calendar month (UTC), for pay-as-you-go providers.
+	MonthSpend *float64 `json:"monthSpend,omitempty"`
 }
 
 type remoteCache struct {
@@ -54,7 +56,7 @@ func fetchRemote(ctx context.Context, u domain.Usage, s remoteSpec) domain.Usage
 	cache := loadJSON[remoteCache](s.cacheFile)
 	apply := func(r remoteResult) {
 		u.Groups, u.Plan, u.Details, u.Note = r.Groups, r.Plan, r.Details, r.Note
-		u.Daily, u.DailyUnit = r.Daily, r.DailyUnit
+		u.Daily, u.DailyUnit, u.MonthSpend = r.Daily, r.DailyUnit, r.MonthSpend
 		if u.Groups == nil {
 			u.Groups = []domain.Group{}
 		}

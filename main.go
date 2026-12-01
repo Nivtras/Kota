@@ -88,6 +88,7 @@ func newServices(notifier application.Notifier) panel.Services {
 		return out
 	}
 	usage := application.NewUsageService(sources, presence)
+	usage.SetBudgets(settings.Budget)
 	notes := application.NewNotificationService(settings,
 		storage.NewAlertStore(storage.Path("notify-state.json")), notifier, presence)
 	hist := application.NewHistoryService(storage.NewHistoryStore(storage.Path("history.json")))
@@ -120,7 +121,13 @@ func catalog() []application.ProviderInfo {
 // keyProviders are the providers that work with a key the user enters.
 var keyProviders = []application.KeyDef{
 	{ID: "openrouter", Name: "OpenRouter", Secret: providers.OpenRouterSecret,
-		Hint: "An API key from openrouter.ai → Keys (starts with sk-or-).", URL: "https://openrouter.ai/settings/keys"},
+		Hint: "An API key from openrouter.ai → Keys (starts with sk-or-).", URL: "https://openrouter.ai/settings/keys", Budget: true},
+	{ID: "anthropic-api", Name: "Anthropic API", Secret: providers.AnthropicAPISecret, Budget: true,
+		Hint: "An Admin API key (starts with sk-ant-admin), for this month's API spend. Kota only reads cost reports with it, but the key can manage your organization: create one just for Kota.",
+		URL:  "https://platform.claude.com/settings/admin-keys"},
+	{ID: "openai-api", Name: "OpenAI API", Secret: providers.OpenAIAPISecret, Budget: true,
+		Hint: "An Admin key (starts with sk-admin-), for this month's API spend. Kota only reads cost reports with it, but the key can manage your organization: create one just for Kota.",
+		URL:  "https://platform.openai.com/settings/organization/admin-keys"},
 	{ID: "copilot", Name: "GitHub Copilot", Secret: providers.CopilotSecret,
 		Hint: "A GitHub token: the output of `gh auth token`, or a token with the read:user scope. Not needed if the GitHub CLI is signed in.",
 		URL:  "https://github.com/settings/tokens/new?scopes=read:user&description=Kota"},

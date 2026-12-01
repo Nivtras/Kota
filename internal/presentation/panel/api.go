@@ -260,6 +260,14 @@ func (a *API) SetProviderNotify(id string, o domain.ProviderNotify) domain.Provi
 	return a.svc.Settings.SetProviderNotify(id, o)
 }
 
+// SetBudget sets a provider's monthly budget in USD (0 removes it), returns
+// the value kept and refreshes so the budget bar appears.
+func (a *API) SetBudget(id string, usd float64) float64 {
+	v := a.svc.Settings.SetBudget(id, usd)
+	go a.svc.Usage.Fetch()
+	return v
+}
+
 // TestNotification shows a sample notification (settings button).
 func (a *API) TestNotification() { a.svc.Notifications.Test() }
 

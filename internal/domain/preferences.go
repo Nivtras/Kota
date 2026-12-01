@@ -19,6 +19,8 @@ type Preferences struct {
 	PillStyle      string   `json:"pillStyle,omitempty"`      // "full" (default) | "compact"
 	// NotifyPer: per-provider notification overrides, by provider ID.
 	NotifyPer map[string]ProviderNotify `json:"notifyPer,omitempty"`
+	// Budgets: monthly spending budget in USD, by provider ID.
+	Budgets map[string]float64 `json:"budgets,omitempty"`
 }
 
 // Pill styles: "full" shows bars and reset times, "compact" only the logo,
