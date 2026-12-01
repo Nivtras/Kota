@@ -5,6 +5,8 @@
 	"info": {
 		"0409": {
 			"ProductVersion": "{{.Info.ProductVersion}}",
+			"FileVersion": "{{.Info.ProductVersion}}",
+			"OriginalFilename": "Kota.exe",
 			"CompanyName": "{{.Info.CompanyName}}",
 			"FileDescription": "{{.Info.ProductName}}",
 			"LegalCopyright": "Copyright (c) 2026 Mert Can Altun. MIT License.",

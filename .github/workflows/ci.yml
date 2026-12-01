@@ -47,14 +47,65 @@ jobs:
         run: wails build -clean -skipbindings -trimpath
 
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: Kota.exe
           path: build/bin/Kota.exe
           if-no-files-found: error
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+
+  # Tagged releases are code signed by SignPath (free for OSS, certificate by
+  # SignPath Foundation) once the SIGNPATH_ORGANIZATION_ID variable and the
+  # SIGNPATH_API_TOKEN secret are set; without them this job is skipped and
+  # the release is unsigned. Every signing request is approved by hand on
+  # signpath.io, so the job waits up to an hour. See docs/code-signing.md.
+  sign:
+    if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Version from the tag
+        id: ver
+        shell: pwsh
+        run: '"version=$("${{ github.ref_name }}".TrimStart(''v''))" | Out-File -Append $env:GITHUB_OUTPUT'
+
+      - uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: Kota
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+          # the artifact configuration checks the exe's product version against it
+          parameters: |
+            version: ${{ toJSON(steps.ver.outputs.version) }}
+
+      - name: Signature must be valid
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature signed/Kota.exe
+          if ($sig.Status -ne 'Valid') { throw "signature: $($sig.Status) $($sig.StatusMessage)" }
+          "signed by: $($sig.SignerCertificate.Subject)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kota.exe-signed
+          path: signed/Kota.exe
+          if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    # Runs after signing, or right after the build when signing isn't set up.
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' &&
+      (needs.sign.result == 'success' || needs.sign.result == 'skipped')
+    needs: [build, sign]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -72,7 +123,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: Kota.exe
+          name: ${{ needs.sign.result == 'success' && 'Kota.exe-signed' || 'Kota.exe' }}
           path: dist
 
       - name: Package
@@ -87,6 +138,7 @@ jobs:
           $body = if (Test-Path $notes) { Get-Content $notes -Raw } else { "" }
           $fence = '```'
           $body += "`n### SHA-256`n$fence`n$($sums -join "`n")`n$fence`n"
+          $body += "`n[Code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)`n"
           Set-Content dist/notes.md $body
 
       - name: Publish release
@@ -105,7 +157,7 @@ jobs:
   # by GITHUB_TOKEN doesn't fire "release" events, so this runs here instead of
   # in a separate workflow.
   winget:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.release.result == 'success'
     needs: release
     runs-on: ubuntu-latest
     env:

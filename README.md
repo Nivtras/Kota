@@ -50,7 +50,8 @@ Or by hand:
    a Start menu entry, and an entry in *Settings → Apps* to uninstall. Choose *No* to run it portable.
 3. To update, run a newer Kota.exe and choose *Yes* — your settings are kept.
 
-Windows SmartScreen may warn because the exe isn't code-signed: *More info → Run anyway*.
+Windows SmartScreen may warn because the exe isn't code-signed yet: *More info → Run anyway*
+(see the [code signing policy](#code-signing-policy)).
 
 ### What it needs
 
@@ -139,7 +140,21 @@ Run a dev build with `--portable` to skip the install prompt. The icon is genera
 Translating: every text shown is looked up by its English wording in `internal/i18n/tr.json`;
 `go test ./internal/i18n` lists any text without a translation.
 
-Adding a provider: implement it in `internal/infrastructure/providers` (it satisfies `application.UsageSource`) and register it in `providers.All()`.
+Adding a provider: implement it in `internal/infrastructure/providers` (it satisfies `application.UsageSource`) and register it in `providers.Supported()`.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org) (application in progress; until it is approved,
+releases are unsigned).
+
+- Releases are built from this repository by GitHub Actions on GitHub-hosted runners
+  ([`ci.yml`](.github/workflows/ci.yml)); only those builds are submitted for signing, and every
+  signing request is approved by hand. Details: [docs/code-signing.md](docs/code-signing.md).
+- Committers and reviewers: [Nivtras](https://github.com/Nivtras)
+- Approvers: [Nivtras](https://github.com/Nivtras)
+- Privacy policy: see [Privacy](#privacy). Kota sends your tokens only to the service they belong
+  to, asks GitHub once a day for a newer release (can be turned off), and sends nothing else.
 
 ## License
 
