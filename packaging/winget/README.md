@@ -2,7 +2,7 @@
 
 Kota is in the [winget community repository](https://github.com/microsoft/winget-pkgs) as
 `Nivtras.Kota`. `manifests/n/Nivtras/Kota/<version>/` is the first submission (1.4.1), kept here
-as a reference.
+as a reference (with `PrivacyUrl` added: Kota reads local sign-ins, policy 1.5.1 asks for one).
 
 ## New releases
 
@@ -33,6 +33,6 @@ Never replace the files of a published release: the manifests point at them by U
 
 ## Portable install
 
-The package is `portable`: winget puts `Kota.exe` under `%LOCALAPPDATA%\Microsoft\WinGet` and adds
-a `kota` command. Kota recognises that location, skips its own install prompt and leaves upgrades
+The package is `portable`: winget puts `Kota.exe` under `%LOCALAPPDATA%\Microsoft\WinGet` (or
+`%ProgramFiles%\WinGet` with `--scope machine`) and adds a `kota` command. Kota recognises that location, skips its own install prompt and leaves upgrades
 to `winget upgrade Nivtras.Kota`.

@@ -194,14 +194,22 @@ func install(self string) error {
 	return nil
 }
 
-// FromWinget: this copy was installed by winget (a portable package lives
-// under %LOCALAPPDATA%\Microsoft\WinGet), so winget does the upgrades.
+// FromWinget: this copy was installed by winget, so winget does the upgrades.
 func FromWinget() bool {
 	self, err := os.Executable()
 	if err != nil {
 		return false
 	}
-	return strings.Contains(strings.ToLower(longPath(self)), `\microsoft\winget\`)
+	return isWingetPath(longPath(self))
+}
+
+// isWingetPath: winget puts portable packages under
+// %LOCALAPPDATA%\Microsoft\WinGet\{Packages,Links} (user scope) or
+// %ProgramFiles%\WinGet\{Packages,Links} (--scope machine).
+func isWingetPath(p string) bool {
+	p = strings.ToLower(p)
+	return strings.Contains(p, `\microsoft\winget\`) ||
+		strings.Contains(p, `\winget\packages\`) || strings.Contains(p, `\winget\links\`)
 }
 
 // Updater is "Update now": it starts the downloaded exe, which replaces this
